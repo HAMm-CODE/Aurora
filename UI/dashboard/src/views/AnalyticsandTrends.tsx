@@ -156,7 +156,77 @@ const App: React.FC = () => {
           </div>
 
           {/* Right Side - Settings and Personalization */}
-    
+          <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow duration-300">
+            <h2 className="text-2xl font-bold text-gray-800 mb-8">Settings and Personalization</h2>
+            
+            {/* User Preferences */}
+            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-6 mb-5 border border-blue-100 hover:border-blue-200 transition-colors">
+              <h3 className="text-base font-semibold text-gray-800 mb-4">User Preferences</h3>
+              <div className="flex items-center justify-between px-2">
+                <RadioButton
+                  checked={preferences === 'celsius'}
+                  onChange={() => setPreferences('celsius')}
+                  label="Celsius"
+                />
+                <RadioButton
+                  checked={preferences === 'fahrenheit'}
+                  onChange={() => setPreferences('fahrenheit')}
+                  label="Fahrenheit"
+                />
+              </div>
+            </div>
+
+            {/* Notifications */}
+            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6 mb-5 border border-green-100 hover:border-green-200 transition-colors">
+              <h3 className="text-base font-semibold text-gray-800 mb-4">Notifications</h3>
+              <div className="flex items-center justify-between px-2">
+                <RadioButton
+                  checked={notification === 'push'}
+                  onChange={() => setNotification('push')}
+                  label="Push"
+                />
+                <RadioButton
+                  checked={notification === 'email'}
+                  onChange={() => setNotification('email')}
+                  label="Email"
+                />
+              </div>
+            </div>
+
+            {/* Theme Toggle */}
+            <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-6 mb-5 border border-amber-100 hover:border-amber-200 transition-colors">
+              <h3 className="text-base font-semibold text-gray-800 mb-4">Theme Toggle</h3>
+              <div className="flex items-center justify-between px-2">
+                <RadioButton
+                  checked={theme === 'light'}
+                  onChange={() => setTheme('light')}
+                  label="Light"
+                />
+                <RadioButton
+                  checked={theme === 'dark'}
+                  onChange={() => setTheme('dark')}
+                  label="Dark"
+                />
+              </div>
+            </div>
+
+            {/* Location */}
+            <div className="bg-gradient-to-br from-rose-50 to-pink-50 rounded-xl p-6 border border-rose-100 hover:border-rose-200 transition-colors">
+              <h3 className="text-base font-semibold text-gray-800 mb-4">Location</h3>
+              <div className="flex items-center justify-between px-2">
+                <RadioButton
+                  checked={location === 'on'}
+                  onChange={() => setLocation('on')}
+                  label="On"
+                />
+                <RadioButton
+                  checked={location === 'off'}
+                  onChange={() => setLocation('off')}
+                  label="Off"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
