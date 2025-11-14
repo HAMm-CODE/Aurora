@@ -14,7 +14,7 @@ export function useWebSocket<T = any>({
   const [error, setError] = useState<Event | null>(null)
 
   const wsRef = useRef<WebSocket | null>(null)
-  const reconnectTimer = useRef<number | null>(null)
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const connect = useCallback(() => {
     if (wsRef.current) return // already connected

@@ -10,7 +10,7 @@ const App: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-8">
+    <div className="min-h-full bg-gradient-to-br from-gray-50 to-gray-100 p-8">
      <h1>Analytics and Trends</h1>
     </div>
   );

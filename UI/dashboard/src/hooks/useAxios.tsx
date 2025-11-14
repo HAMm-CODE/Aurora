@@ -2,7 +2,7 @@ import axios from 'axios'
 import { useState, useEffect, useCallback } from 'react'
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: "",
   headers: { 'Content-Type': 'application/json' },
 })
 
