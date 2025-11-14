@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Info, Sun, Cloud, CloudRain, CloudSnow, Wind, Loader } from 'lucide-react';
+import fnMap from "./fnMap.png"
 
 interface WeatherData {
   temp: string;
@@ -24,6 +25,10 @@ const TrafficWeatherDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [currentTemp, setCurrentTemp] = useState('');
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [cameraError, setCameraError] = useState('');
+  const [cameraActive, setCameraActive] = useState(false);
+  const videoRef = React.useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     fetchWeatherData(searchLocation);
@@ -196,7 +201,7 @@ const TrafficWeatherDashboard: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-6">
+    <div className="min-h-screen bg-gray-50 p-12 ">
       <div className="max-w-7xl mx-auto grid grid-cols-2 gap-6">
         {/* Left Column - Live Traffic & Road Conditions */}
         <div className="bg-white rounded-lg border-2 border-gray-300 p-6">
@@ -338,18 +343,12 @@ const TrafficWeatherDashboard: React.FC = () => {
               </div>
 
               {/* Finland Map */}
-              <div className="flex items-center justify-center">
-                <svg viewBox="0 0 200 300" className="w-full h-full">
-                  {/* Finland map outline */}
-                  <path
-                    d="M100,10 L110,15 L115,25 L120,35 L125,50 L130,65 L135,80 L138,95 L140,110 L142,125 L143,140 L144,155 L145,170 L145,185 L144,200 L142,215 L138,230 L133,245 L125,260 L115,275 L100,290 L85,280 L75,265 L68,250 L63,235 L60,220 L58,205 L57,190 L56,175 L55,160 L55,145 L56,130 L58,115 L62,100 L67,85 L73,70 L80,55 L87,40 L93,28 L98,18 Z"
-                    fill="#4ade80"
-                    stroke="#22c55e"
-                    strokeWidth="2"
-                  />
-                  {/* Northern region - lighter green */}
-                  <ellipse cx="100" cy="80" rx="35" ry="60" fill="#86efac" opacity="0.7" />
-                </svg>
+              <div className="flex items-center justify-center border border-gray-300 rounded-lg p-4">
+                <img 
+                  src={fnMap} 
+                  alt="Finland map" 
+                  className="w-full h-auto object-contain"
+                />
               </div>
             </div>
           </div>

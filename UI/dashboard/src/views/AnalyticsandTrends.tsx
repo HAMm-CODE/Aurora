@@ -6,7 +6,7 @@ const App: React.FC = () => {
   const [preferences, setPreferences] = useState<'celsius' | 'fahrenheit'>('celsius');
   const [notification, setNotification] = useState<'push' | 'email'>('push');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [location, setLocation] = useState<'on' | 'off'>('on');
+  const [location, setLocation] = useState<'on' | 'off'>('off');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationError, setLocationError] = useState<string>('');
   const [showNotificationTest, setShowNotificationTest] = useState(false);
