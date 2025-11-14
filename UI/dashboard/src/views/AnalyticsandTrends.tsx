@@ -21,7 +21,7 @@ const App: React.FC = () => {
     timestamp: string;
   }>>([]);
 
-  // Data for Road Friction vs Temperature
+
   const frictionData = [
     { temp: 20, friction: 4.7 },
     { temp: 40, friction: 4.75 },
@@ -32,10 +32,9 @@ const App: React.FC = () => {
     { temp: 140, friction: 4.85 }
   ];
 
-  // Convert Celsius to Fahrenheit
+
   const celsiusToFahrenheit = (celsius: number) => (celsius * 9/5) + 32;
 
-  // Get temperature data based on preference
   const getTemperatureData = () => {
     if (preferences === 'fahrenheit') {
       return frictionData.map(item => ({
@@ -48,7 +47,7 @@ const App: React.FC = () => {
 
   const temperatureLabel = preferences === 'celsius' ? 'Temperature (°C)' : 'Temperature (°F)';
 
-  // Data for Traffic Volume vs Weather
+
   const trafficData = [
     { weather: 20, volume: 4.7 },
     { weather: 40, volume: 4.8 },

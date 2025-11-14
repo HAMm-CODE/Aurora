@@ -39,7 +39,6 @@ const TrafficWeatherDashboard: React.FC = () => {
     setError('');
     
     try {
-      // Fetch current weather and forecast
       const response = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=61.4978&longitude=23.7610&current=temperature_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=1`
       );
@@ -50,10 +49,8 @@ const TrafficWeatherDashboard: React.FC = () => {
       
       const data = await response.json();
       
-      // Get current temperature
       setCurrentTemp(`${Math.round(data.current.temperature_2m)}°C`);
       
-      // Process hourly forecast (next 4 hours)
       const currentHour = new Date().getHours();
       const forecastData: WeatherData[] = [];
       
@@ -75,14 +72,12 @@ const TrafficWeatherDashboard: React.FC = () => {
       
       setWeatherData(forecastData);
       
-      // Generate alerts based on weather conditions
       const generatedAlerts = generateAlerts(data);
       setAlerts(generatedAlerts);
       
     } catch (err) {
       setError('Unable to fetch weather data');
       console.error(err);
-      // Set default data on error
       setWeatherData([
         { temp: '18°C', time: '12:00', condition: 'Clear', icon: 'sun' },
         { temp: '18°C', time: '13:00', condition: 'Clear', icon: 'sun' },
@@ -118,7 +113,6 @@ const TrafficWeatherDashboard: React.FC = () => {
     const windSpeed = data.current.wind_speed_10m;
     const weatherCode = data.current.weather_code;
     
-    // Temperature alerts
     if (temp < 0) {
       generatedAlerts.push({
         color: 'red',
@@ -133,7 +127,6 @@ const TrafficWeatherDashboard: React.FC = () => {
       });
     }
     
-    // Wind alerts
     if (windSpeed > 15) {
       generatedAlerts.push({
         color: 'yellow',
@@ -142,7 +135,6 @@ const TrafficWeatherDashboard: React.FC = () => {
       });
     }
     
-    // Weather condition alerts
     if (weatherCode >= 61 && weatherCode <= 67) {
       generatedAlerts.push({
         color: 'yellow',
@@ -157,7 +149,6 @@ const TrafficWeatherDashboard: React.FC = () => {
       });
     }
     
-    // If no alerts, add a safe condition
     if (generatedAlerts.length === 0) {
       generatedAlerts.push({
         color: 'green',
@@ -166,7 +157,6 @@ const TrafficWeatherDashboard: React.FC = () => {
       });
     }
     
-    // Pad with general info alerts if less than 4
     while (generatedAlerts.length < 4) {
       generatedAlerts.push({
         color: 'yellow',
