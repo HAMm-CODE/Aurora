@@ -8,7 +8,7 @@ export default function ViewContainer() {
       <Topbar />
       <div className="flex w-full h-full">
       <Sidebar />
-      <div>
+      <div className="flex w-full h-full items-center justify-center" >
         <Outlet />
       </div>
       </div>

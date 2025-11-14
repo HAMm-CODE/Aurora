@@ -9,11 +9,12 @@ const navLinkClass: NavLinkProps["className"] = ({ isActive }) => {
 
 export default function Sidebar() {
   return (
-    <div className="w-[220px] bg-[#1e1e2f] text-white flex flex-col text-[20px]">
+    <div className="w-[22%] bg-[#1e1e2f] text-white flex flex-col text-[20px]">
       <nav>
-        <NavLink className={navLinkClass} to="/" end>Home</NavLink>
-        <NavLink className={navLinkClass} to="/analytics" end>Analytics</NavLink>
-        <NavLink className={navLinkClass} to="/liveTraffic" end>Live Traffic</NavLink>
+        <NavLink className={navLinkClass} to="/" end>Home Dashboard Overview</NavLink>
+        <NavLink className={navLinkClass} to="/location" end>Location-Based Insights</NavLink>
+        <NavLink className={navLinkClass} to="/analytics" end>Analytics and Trends</NavLink>
+        <NavLink className={navLinkClass} to="/liveTraffic" end>Live Traffic and Road Conditions</NavLink>
       </nav>
     </div>
   );
