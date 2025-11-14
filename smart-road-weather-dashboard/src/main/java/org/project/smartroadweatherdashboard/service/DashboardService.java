@@ -30,7 +30,7 @@ public class DashboardService {
                 .collect(Collectors.toList());
     }
 
-    // Weather summary parsing example (with dummy parser for brevity)
+    // Weather summary parsing example (with dummy parser for now)
     public List<DashboardWeatherSummary> getWeatherSummaries() {
         try {
             String xml = fmiClient.getLatestWeather("Helsinki");
@@ -40,10 +40,9 @@ public class DashboardService {
             org.project.smartroadweatherdashboard.model.fmi.FmiFeatureCollection collection =
                     (org.project.smartroadweatherdashboard.model.fmi.FmiFeatureCollection) unmarshaller.unmarshal(reader);
 
-            // Map to DashboardWeatherSummary (simplified demo, real should extract actual values)
+            // Map to DashboardWeatherSummary (simplified demo for now, real should extract actual values)
             return List.of(new DashboardWeatherSummary("Helsinki region", "sun", 5.0, 3.0, 0.0));
         } catch (Exception ex) {
-            // Logging omitted for brevity
             return List.of(new DashboardWeatherSummary("Helsinki region", "unknown", 0.0, 0.0, 0.0));
         }
     }
