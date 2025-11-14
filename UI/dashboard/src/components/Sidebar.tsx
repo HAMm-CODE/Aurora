@@ -13,6 +13,7 @@ export default function Sidebar() {
       <nav>
         <NavLink className={navLinkClass} to="/" end>Home</NavLink>
         <NavLink className={navLinkClass} to="/analytics" end>Analytics</NavLink>
+        <NavLink className={navLinkClass} to="/liveTraffic" end>Live Traffic</NavLink>
       </nav>
     </div>
   );
