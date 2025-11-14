@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from '/vite.svg'
-import AnalyticsAndTrends from './views/AnalyticsandTrends'
+import AnalyticsAndTrends from './views/AnalyticsandTrends';
+import TrafficWeatherDashboard from './views/TrafficWeatherDashboard';
 // import './App.css'
 
 // function App() {
@@ -34,7 +35,8 @@ import AnalyticsAndTrends from './views/AnalyticsandTrends'
 // }
 function App() {
   // Just render your new page
-  return <AnalyticsAndTrends />;
+  // return <AnalyticsAndTrends />;
+    return <TrafficWeatherDashboard />;
 }
 
 export default App
