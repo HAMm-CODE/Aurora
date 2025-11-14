@@ -119,7 +119,7 @@ These are automatically downloaded and managed by Maven.
 
 ## Contributing
 
-Standard GitHub pull request workflow:
+Standard GitLab pull request workflow:
 
 - Fork the repository
 - Create a feature branch
