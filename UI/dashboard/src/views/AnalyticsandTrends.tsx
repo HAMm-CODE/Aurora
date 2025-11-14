@@ -59,7 +59,7 @@ const App: React.FC = () => {
         </div>
       </div>
       <span className={`text-sm transition-colors ${
-        checked ? 'text-gray-900 font-medium' : 'text-gray-600'
+        checked ? `${theme === 'dark' ? 'text-gray-100' : 'text-gray-900'} font-medium` : `${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'}`
       }`}>
         {label}
       </span>
@@ -67,36 +67,51 @@ const App: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-8">
+    <div className={`min-h-screen p-8 transition-colors duration-500 ${
+      theme === 'dark' 
+        ? 'bg-gradient-to-br from-gray-900 to-gray-800' 
+        : 'bg-gradient-to-br from-gray-50 to-gray-100'
+    }`}>
       <div className="max-w-[1400px] mx-auto">
         <div className="grid grid-cols-2 gap-6">
           {/* Left Side - Analytics and Trends */}
-          <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow duration-300">
-            <h2 className="text-2xl font-bold text-gray-800 mb-8">Analytics and Trends</h2>
+          <div className={`rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300 ${
+            theme === 'dark' ? 'bg-gray-800' : 'bg-white'
+          }`}>
+            <h2 className={`text-2xl font-bold mb-8 ${
+              theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
+            }`}>Analytics and Trends</h2>
             
             {/* Road Friction vs Temperature Chart */}
             <div className="mb-10">
-              <h3 className="text-lg font-semibold text-gray-700 mb-6">Road Friction vs Temperature</h3>
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6">
+              <h3 className={`text-lg font-semibold mb-6 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
+              }`}>Road Friction vs Temperature</h3>
+              <div className={`rounded-xl p-6 ${
+                theme === 'dark' 
+                  ? 'bg-gradient-to-br from-blue-900/30 to-indigo-900/30' 
+                  : 'bg-gradient-to-br from-blue-50 to-indigo-50'
+              }`}>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={frictionData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e0e7ff" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#374151' : '#e0e7ff'} />
                     <XAxis 
                       dataKey="temp" 
-                      label={{ value: 'Temperature (C)', position: 'insideBottom', offset: -5, style: { fontWeight: 600 } }}
-                      tick={{ fontSize: 12, fill: '#4b5563' }}
-                      stroke="#9ca3af"
+                      label={{ value: 'Temperature (C)', position: 'insideBottom', offset: -5, style: { fontWeight: 600, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' } }}
+                      tick={{ fontSize: 12, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' }}
+                      stroke={theme === 'dark' ? '#6b7280' : '#9ca3af'}
                     />
                     <YAxis 
-                      label={{ value: 'Road Friction', angle: -90, position: 'insideLeft', style: { fontWeight: 600 } }}
+                      label={{ value: 'Road Friction', angle: -90, position: 'insideLeft', style: { fontWeight: 600, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' } }}
                       domain={[4, 5.5]}
-                      tick={{ fontSize: 12, fill: '#4b5563' }}
-                      stroke="#9ca3af"
+                      tick={{ fontSize: 12, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' }}
+                      stroke={theme === 'dark' ? '#6b7280' : '#9ca3af'}
                     />
                     <Tooltip 
                       contentStyle={{ 
-                        backgroundColor: 'white', 
-                        border: '1px solid #e5e7eb',
+                        backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
+                        color: theme === 'dark' ? '#f3f4f6' : '#111827',
+                        border: `1px solid ${theme === 'dark' ? '#374151' : '#e5e7eb'}`,
                         borderRadius: '8px',
                         boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
                       }}
@@ -116,27 +131,34 @@ const App: React.FC = () => {
 
             {/* Traffic Volume vs Weather Chart */}
             <div>
-              <h3 className="text-lg font-semibold text-gray-700 mb-6">Traffic Volume vs Weather</h3>
-              <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl p-6">
+              <h3 className={`text-lg font-semibold mb-6 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
+              }`}>Traffic Volume vs Weather</h3>
+              <div className={`rounded-xl p-6 ${
+                theme === 'dark' 
+                  ? 'bg-gradient-to-br from-purple-900/30 to-pink-900/30' 
+                  : 'bg-gradient-to-br from-purple-50 to-pink-50'
+              }`}>
                 <ResponsiveContainer width="100%" height={240}>
                   <LineChart data={trafficData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#fce7f3" />
+                    <CartesianGrid strokeDasharray="3 3" stroke={theme === 'dark' ? '#374151' : '#fce7f3'} />
                     <XAxis 
                       dataKey="weather" 
-                      label={{ value: 'Weather', position: 'insideBottom', offset: -5, style: { fontWeight: 600 } }}
-                      tick={{ fontSize: 12, fill: '#4b5563' }}
-                      stroke="#9ca3af"
+                      label={{ value: 'Weather', position: 'insideBottom', offset: -5, style: { fontWeight: 600, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' } }}
+                      tick={{ fontSize: 12, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' }}
+                      stroke={theme === 'dark' ? '#6b7280' : '#9ca3af'}
                     />
                     <YAxis 
-                      label={{ value: 'Traffic Volume', angle: -90, position: 'insideLeft', style: { fontWeight: 600 } }}
+                      label={{ value: 'Traffic Volume', angle: -90, position: 'insideLeft', style: { fontWeight: 600, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' } }}
                       domain={[4, 5.5]}
-                      tick={{ fontSize: 12, fill: '#4b5563' }}
-                      stroke="#9ca3af"
+                      tick={{ fontSize: 12, fill: theme === 'dark' ? '#d1d5db' : '#4b5563' }}
+                      stroke={theme === 'dark' ? '#6b7280' : '#9ca3af'}
                     />
                     <Tooltip 
                       contentStyle={{ 
-                        backgroundColor: 'white', 
-                        border: '1px solid #e5e7eb',
+                        backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
+                        color: theme === 'dark' ? '#f3f4f6' : '#111827',
+                        border: `1px solid ${theme === 'dark' ? '#374151' : '#e5e7eb'}`,
                         borderRadius: '8px',
                         boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
                       }}
@@ -156,12 +178,22 @@ const App: React.FC = () => {
           </div>
 
           {/* Right Side - Settings and Personalization */}
-          <div className="bg-white rounded-2xl shadow-lg p-8 hover:shadow-xl transition-shadow duration-300">
-            <h2 className="text-2xl font-bold text-gray-800 mb-8">Settings and Personalization</h2>
+          <div className={`rounded-2xl shadow-lg p-8 hover:shadow-xl transition-all duration-300 ${
+            theme === 'dark' ? 'bg-gray-800' : 'bg-white'
+          }`}>
+            <h2 className={`text-2xl font-bold mb-8 ${
+              theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
+            }`}>Settings and Personalization</h2>
             
             {/* User Preferences */}
-            <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-xl p-6 mb-5 border border-blue-100 hover:border-blue-200 transition-colors">
-              <h3 className="text-base font-semibold text-gray-800 mb-4">User Preferences</h3>
+            <div className={`rounded-xl p-6 mb-5 border transition-all duration-300 ${
+              theme === 'dark'
+                ? 'bg-gradient-to-br from-blue-900/20 to-cyan-900/20 border-blue-800 hover:border-blue-700'
+                : 'bg-gradient-to-br from-blue-50 to-cyan-50 border-blue-100 hover:border-blue-200'
+            }`}>
+              <h3 className={`text-base font-semibold mb-4 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-800'
+              }`}>User Preferences</h3>
               <div className="flex items-center justify-between px-2">
                 <RadioButton
                   checked={preferences === 'celsius'}
@@ -177,8 +209,14 @@ const App: React.FC = () => {
             </div>
 
             {/* Notifications */}
-            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl p-6 mb-5 border border-green-100 hover:border-green-200 transition-colors">
-              <h3 className="text-base font-semibold text-gray-800 mb-4">Notifications</h3>
+            <div className={`rounded-xl p-6 mb-5 border transition-all duration-300 ${
+              theme === 'dark'
+                ? 'bg-gradient-to-br from-green-900/20 to-emerald-900/20 border-green-800 hover:border-green-700'
+                : 'bg-gradient-to-br from-green-50 to-emerald-50 border-green-100 hover:border-green-200'
+            }`}>
+              <h3 className={`text-base font-semibold mb-4 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-800'
+              }`}>Notifications</h3>
               <div className="flex items-center justify-between px-2">
                 <RadioButton
                   checked={notification === 'push'}
@@ -194,8 +232,14 @@ const App: React.FC = () => {
             </div>
 
             {/* Theme Toggle */}
-            <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl p-6 mb-5 border border-amber-100 hover:border-amber-200 transition-colors">
-              <h3 className="text-base font-semibold text-gray-800 mb-4">Theme Toggle</h3>
+            <div className={`rounded-xl p-6 mb-5 border transition-all duration-300 ${
+              theme === 'dark'
+                ? 'bg-gradient-to-br from-amber-900/20 to-orange-900/20 border-amber-800 hover:border-amber-700'
+                : 'bg-gradient-to-br from-amber-50 to-orange-50 border-amber-100 hover:border-amber-200'
+            }`}>
+              <h3 className={`text-base font-semibold mb-4 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-800'
+              }`}>Theme Toggle</h3>
               <div className="flex items-center justify-between px-2">
                 <RadioButton
                   checked={theme === 'light'}
@@ -211,8 +255,14 @@ const App: React.FC = () => {
             </div>
 
             {/* Location */}
-            <div className="bg-gradient-to-br from-rose-50 to-pink-50 rounded-xl p-6 border border-rose-100 hover:border-rose-200 transition-colors">
-              <h3 className="text-base font-semibold text-gray-800 mb-4">Location</h3>
+            <div className={`rounded-xl p-6 border transition-all duration-300 ${
+              theme === 'dark'
+                ? 'bg-gradient-to-br from-rose-900/20 to-pink-900/20 border-rose-800 hover:border-rose-700'
+                : 'bg-gradient-to-br from-rose-50 to-pink-50 border-rose-100 hover:border-rose-200'
+            }`}>
+              <h3 className={`text-base font-semibold mb-4 ${
+                theme === 'dark' ? 'text-gray-200' : 'text-gray-800'
+              }`}>Location</h3>
               <div className="flex items-center justify-between px-2">
                 <RadioButton
                   checked={location === 'on'}
