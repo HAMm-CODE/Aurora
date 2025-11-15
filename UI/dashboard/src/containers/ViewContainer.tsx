@@ -9,9 +9,9 @@ export default function ViewContainer() {
       <Topbar />
       <div className="framebody">
       <Sidebar />
-      <div className="container">
+      {/* <div className="container"> */}
         <Outlet />
-      </div>
+      {/* </div> */}
       </div>
     </div>
   );
