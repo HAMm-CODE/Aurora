@@ -13,7 +13,7 @@ import { Bell, Mail, Send, X } from 'lucide-react';
 const AnalyticsandTrends: React.FC = () => {
   const [preferences, setPreferences] = useState<'celsius' | 'fahrenheit'>('celsius');
   const [notification, setNotification] = useState<'push' | 'email'>('push');
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [location, setLocation] = useState<'on' | 'off'>('off');
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     null
