@@ -5,8 +5,6 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-
-    "strict": true,
      
     "noUnusedLocals": false,
     "noUnusedParameters": false,
