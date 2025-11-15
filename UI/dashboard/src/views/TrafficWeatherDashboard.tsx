@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Info, Sun, Cloud, CloudRain, CloudSnow, Wind, Loader } from 'lucide-react';
-import FinlandRegionsMap from './FinlandRegionsMap'; 
+// import FinlandRegionsMap from './FinlandRegionsMap';
+import { MapContainer, TileLayer, Circle } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
 
 interface WeatherData {
   temp: string;
@@ -29,7 +31,7 @@ interface CameraPreset {
   id: string;
   presentationName: string;
   imageUrl: string;
-  stationId: string; // <-- wired to station to classify road type
+  stationId: string; 
 }
 
 interface RoadWeatherStation {
@@ -54,97 +56,78 @@ interface FmiPointData {
 }
 
 const getFinnishRegionForCoordinates = (lat: number, lon: number): string | null => {
-  // Uusimaa (Helsinki, Espoo, Vantaa)
   if (lat >= 59.75 && lat <= 60.70 && lon >= 23.00 && lon <= 26.30) {
     return "Uusimaa";
   }
 
-  // Varsinais-Suomi (Turku, Salo)
   if (lat >= 60.00 && lat <= 61.70 && lon >= 21.00 && lon <= 23.80) {
     return "Varsinais-Suomi";
   }
 
-  // Satakunta
   if (lat >= 60.80 && lat <= 62.50 && lon >= 21.00 && lon <= 23.50) {
     return "Satakunta";
   }
 
-  // Kanta-Häme (Hämeenlinna)
   if (lat >= 60.60 && lat <= 61.40 && lon >= 23.50 && lon <= 25.50) {
     return "Kanta-Häme";
   }
 
-  // Päijät-Häme (Lahti)
   if (lat >= 60.70 && lat <= 61.80 && lon >= 25.00 && lon <= 26.30) {
     return "Päijät-Häme";
   }
 
-  // Pirkanmaa (Tampere)
   if (lat >= 60.80 && lat <= 62.30 && lon >= 22.50 && lon <= 24.80) {
     return "Pirkanmaa";
   }
 
-  // Kymenlaakso (Kouvola, Kotka)
   if (lat >= 60.40 && lat <= 61.30 && lon >= 26.00 && lon <= 28.00) {
     return "Kymenlaakso";
   }
 
-  // Etelä-Karjala (Lappeenranta)
   if (lat >= 60.70 && lat <= 61.80 && lon >= 27.50 && lon <= 30.00) {
     return "Etelä-Karjala";
   }
 
-  // Etelä-Savo
   if (lat >= 61.20 && lat <= 62.50 && lon >= 26.00 && lon <= 29.00) {
     return "Etelä-Savo";
   }
 
-  // Pohjois-Savo
   if (lat >= 62.40 && lat <= 63.80 && lon >= 26.00 && lon <= 28.50) {
     return "Pohjois-Savo";
   }
 
-  // Pohjois-Karjala
   if (lat >= 61.80 && lat <= 63.40 && lon >= 28.50 && lon <= 31.80) {
     return "Pohjois-Karjala";
   }
 
-  // Keski-Suomi (Jyväskylä)
   if (lat >= 61.70 && lat <= 63.50 && lon >= 24.00 && lon <= 26.50) {
     return "Keski-Suomi";
   }
 
-  // Etelä-Pohjanmaa
   if (lat >= 62.00 && lat <= 63.80 && lon >= 21.00 && lon <= 23.00) {
     return "Etelä-Pohjanmaa";
   }
 
-  // Pohjanmaa (Vaasa)
   if (lat >= 62.80 && lat <= 64.00 && lon >= 21.00 && lon <= 22.80) {
     return "Pohjanmaa";
   }
 
-  // Keski-Pohjanmaa
   if (lat >= 63.20 && lat <= 64.30 && lon >= 22.00 && lon <= 25.00) {
     return "Keski-Pohjanmaa";
   }
 
-  // Pohjois-Pohjanmaa (Oulu)
   if (lat >= 64.00 && lat <= 66.60 && lon >= 23.50 && lon <= 28.50) {
     return "Pohjois-Pohjanmaa";
   }
 
-  // Kainuu (Kajaani)
   if (lat >= 64.00 && lat <= 66.80 && lon >= 27.00 && lon <= 30.00) {
     return "Kainuu";
   }
 
-  // Lappi (Rovaniemi, Inari)
   if (lat >= 66.00 && lat <= 70.10 && lon >= 20.00 && lon <= 30.00) {
     return "Lappi";
   }
 
-  // Åland / Ahvenanmaa
   if (lat >= 59.75 && lat <= 60.60 && lon >= 19.80 && lon <= 21.20) {
     return "Ahvenanmaa";
   }
@@ -180,7 +163,7 @@ const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => 
       const infoNodes = alertNode.getElementsByTagName('info');
       if (!infoNodes || infoNodes.length === 0) continue;
 
-      // Prefer English info block
+
       let chosenInfo: Element | null = null;
       for (const info of Array.from(infoNodes)) {
         const langNode = info.getElementsByTagName('language')[0];
@@ -209,7 +192,7 @@ const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => 
         }
       }
 
-      // Check if this alert covers our region
+     
       const areaNodes = chosenInfo.getElementsByTagName('area');
       let coversRegion = false;
 
@@ -226,7 +209,7 @@ const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => 
 
       if (!coversRegion) continue;
 
-      // Convert severity → color for UI
+      
       let color: 'red' | 'yellow' | 'green' = 'yellow';
       const sevLower = severityText.toLowerCase();
       if (sevLower === 'extreme' || sevLower === 'severe') color = 'red';
@@ -259,14 +242,22 @@ const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => 
 
 const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPointData | null> => {
   try {
+    // small helper: snap to FMI model grid (improves chance of getting data)
+    const snap = (n: number) => Math.round(n / 0.025) * 0.025;
+
+    // use MEPS surface point simple (current operational model)
     const url =
       `https://opendata.fmi.fi/wfs?` +
-      `service=WFS&version=2.0.0&request=getFeature&` +
-      `storedquery_id=fmi::forecast::hirlam::surface::point::simple&` +
-      `latlon=${lat},${lon}`;
+      `service=WFS&version=2.0.0&request=GetFeature&` +
+      `storedquery_id=fmi::forecast::meps::surface::point::simple&` +
+      // snap coordinates to grid
+      `latlon=${snap(lat)},${snap(lon)}&` +
+      // ask only what we need
+      `parameters=temperature,windspeedms,WeatherSymbol3`;
 
     const response = await fetch(url);
     if (!response.ok) {
+      console.error('FMI WFS response not OK:', response.status, response.statusText);
       throw new Error('Failed to fetch FMI point forecast');
     }
 
@@ -274,7 +265,22 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
     const parser = new DOMParser();
     const xml = parser.parseFromString(text, 'application/xml');
 
-    const elements = Array.from(xml.getElementsByTagName('BsWfs:BsWfsElement'));
+    // if FMI returns a ServiceException, log & bail
+    const exception = xml.getElementsByTagName('ows:ExceptionText')[0];
+    if (exception) {
+      console.error('FMI ServiceException:', exception.textContent);
+      return null;
+    }
+
+    // BsWfs elements contain the actual timeseries
+    const elements =
+      Array.from(xml.getElementsByTagName('BsWfs:BsWfsElement')) ??
+      Array.from(xml.getElementsByTagName('BsWfsElement')); // fallback if namespace stripped
+
+    if (elements.length === 0) {
+      console.warn('No BsWfs:BsWfsElement in FMI MEPS response');
+      return null;
+    }
 
     let latestTemperature: number | undefined;
     let latestWindSpeed: number | undefined;
@@ -282,9 +288,19 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
     let latestTime: string | undefined;
 
     for (const el of elements) {
-      const paramName = el.getElementsByTagName('BsWfs:ParameterName')[0]?.textContent || '';
-      const paramValue = el.getElementsByTagName('BsWfs:ParameterValue')[0]?.textContent || '';
-      const time = el.getElementsByTagName('BsWfs:Time')[0]?.textContent || '';
+      const nameNode =
+        el.getElementsByTagName('BsWfs:ParameterName')[0] ||
+        el.getElementsByTagName('ParameterName')[0];
+      const valueNode =
+        el.getElementsByTagName('BsWfs:ParameterValue')[0] ||
+        el.getElementsByTagName('ParameterValue')[0];
+      const timeNode =
+        el.getElementsByTagName('BsWfs:Time')[0] ||
+        el.getElementsByTagName('Time')[0];
+
+      const paramName = nameNode?.textContent || '';
+      const paramValue = valueNode?.textContent || '';
+      const time = timeNode?.textContent || '';
 
       if (!paramName || !paramValue) continue;
 
@@ -300,6 +316,15 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
       }
     }
 
+    if (
+      latestTemperature === undefined &&
+      latestWindSpeed === undefined &&
+      latestPhenomenonCode === undefined
+    ) {
+      console.warn('FMI MEPS point forecast: no usable parameters for this location');
+      return null;
+    }
+
     return {
       temperature: latestTemperature,
       windSpeed: latestWindSpeed,
@@ -307,26 +332,24 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
       timestamp: latestTime
     };
   } catch (err) {
-    console.error('Error fetching/parsing FMI point forecast:', err);
+    console.error('Error fetching/parsing FMI MEPS point forecast:', err);
     return null;
   }
 };
 
 
+
 const classifyRoadType = (name: string): 'Highways' | 'Local Roads' | 'City Streets' => {
   const n = name.toLowerCase();
 
-  // Examples used by Digitraffic: "VT 3", "Valtatie 3", "E12"
   if (/\b(e\d+|vt\s*\d+|valtatie\b)/i.test(name)) {
     return 'Highways';
   }
 
-  // "Kantatie", "KT", "mt", "seututie" etc. → local connecting roads
   if (/\b(kt\s*\d+|kantatie\b|mt\s*\d+|seututie\b|yhdystie\b)/i.test(name)) {
     return 'Local Roads';
   }
 
-  // Otherwise we consider this a city street
   return 'City Streets';
 };
 
@@ -486,7 +509,7 @@ const TrafficWeatherDashboard: React.FC = () => {
             stationId: String(feature.id)
           }))
         }))
-        .slice(0, 200); // you can adjust
+        .slice(0, 200); 
 
       setCameraStations(stations);
 
@@ -530,7 +553,6 @@ const TrafficWeatherDashboard: React.FC = () => {
     setError('');
 
     try {
-      // Still using Open-Meteo for quick 4-hour forecast (Tampere coords as example)
       const response = await fetch(
         `https://api.open-meteo.com/v1/forecast?latitude=61.4978&longitude=23.7610&current=temperature_2m,weather_code,wind_speed_10m&hourly=temperature_2m,weather_code&timezone=auto&forecast_days=1`
       );
@@ -633,7 +655,6 @@ const TrafficWeatherDashboard: React.FC = () => {
       ? parseInt(fmiPointData.phenomenonCode, 10)
       : undefined;
 
-  
     if (roadTemp !== undefined && roadTemp <= 0) {
       if (phenomenonCode && phenomenonCode >= 70 && phenomenonCode <= 82) {
         return 'Snowy';
@@ -641,7 +662,6 @@ const TrafficWeatherDashboard: React.FC = () => {
       return 'Icy';
     }
 
-   
     if (precip !== undefined && precip > 0) {
       if (phenomenonCode && phenomenonCode >= 70 && phenomenonCode <= 82) {
         return 'Snowy';
@@ -651,6 +671,7 @@ const TrafficWeatherDashboard: React.FC = () => {
 
     return 'Clear';
   };
+
 
   const alertMatchesCondition = (alert: Alert, cond: 'Icy' | 'Clear' | 'Wet' | 'Snowy'): boolean => {
     if (cond === 'Clear') {
@@ -710,14 +731,13 @@ const TrafficWeatherDashboard: React.FC = () => {
   const filteredCameraPresets = getFilteredCameraPresets();
   const detectedCondition = getDetectedCondition();
 
-  // Initial load
   useEffect(() => {
     fetchWeatherData(searchLocation);
     fetchCameraStations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // When camera changes, update image + nearest Digitraffic station + FMI
+
   useEffect(() => {
     if (selectedCamera && cameraStations.length > 0) {
       loadCameraImage(selectedCamera);
@@ -750,7 +770,6 @@ const TrafficWeatherDashboard: React.FC = () => {
     }
   }, [selectedCamera, cameraStations]);
 
-  // Keep selectedCamera in sync with filters
   useEffect(() => {
     const filtered = getFilteredCameraPresets();
 
@@ -764,7 +783,7 @@ const TrafficWeatherDashboard: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchLocation, cameraSearchTerm, cameraPresets, roadType]);
 
-  // Build alert type options dynamically from alerts
+
   const alertTypeOptions = Array.from(
     new Map(
       alerts.map(a => {
@@ -775,7 +794,7 @@ const TrafficWeatherDashboard: React.FC = () => {
     ).entries()
   );
 
-  // Filter alerts based on selected type + selected conditions
+
   const filteredAlerts = alerts.filter(alert => {
     if (selectedAlertType !== 'all') {
       const value = alert.eventCode || alert.eventName;
@@ -789,13 +808,13 @@ const TrafficWeatherDashboard: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen p-12 ml-48 align-middle">
+    <div className="min-h-screen p-6 align-middle">
       <div className="max-w-full mx-auto grid grid-cols-2 gap-6">
-        {/* Left Column - Live Traffic & Road Conditions */}
+
         <div className="bg-white rounded-lg border-2 border-gray-300 p-6">
           <h2 className="text-xl font-semibold mb-4">Live Traffic & Road Conditions</h2>
 
-          {/* Search Location */}
+   
           <div className="mb-4">
             <input
               type="text"
@@ -807,7 +826,6 @@ const TrafficWeatherDashboard: React.FC = () => {
             />
           </div>
 
-          {/* Live Camera */}
           <div className="mb-4 border border-gray-300 rounded-lg p-4">
             <h3 className="text-center font-medium mb-3">Live Camera</h3>
             <div className="bg-gray-900 rounded-lg overflow-hidden relative">
@@ -835,16 +853,18 @@ const TrafficWeatherDashboard: React.FC = () => {
                 />
               )}
             </div>
-            {lastImageUpdate && (
-              <p className="text-xs text-gray-500 text-center mt-2">
-                Last updated: {lastImageUpdate.toLocaleTimeString()}
-              </p>
-            )}
+      {lastImageUpdate && (
+  <p className="text-xs text-gray-500 text-center mt-2">
+    Last updated:{" "}
+    {lastImageUpdate.toLocaleDateString()}{" "}
+    {lastImageUpdate.toLocaleTimeString()}
+  </p>
+)}
+
           </div>
 
-          {/* Bottom Section */}
+       
           <div className="grid grid-cols-2 gap-4">
-            {/* Location Info */}
             <div className="border border-gray-300 rounded-lg p-4">
               <h4 className="font-medium mb-3 text-center">Location info</h4>
               <p className="text-sm text-gray-600 text-center">
@@ -910,31 +930,46 @@ const TrafficWeatherDashboard: React.FC = () => {
                 </p>
               )}
 
-              {/* Selected vs detected condition */}
+            
               {nearestWeatherStation && (
-                <div className="mt-3 text-xs text-center">
-                  <span className="inline-flex items-center justify-center px-2 py-1 rounded-full border border-gray-300 mr-1">
-                    Selected: <span className="ml-1 font-semibold">{conditions}</span>
-                  </span>
-                  {detectedCondition && (
-                    <span
-                      className={
-                        'inline-flex items-center justify-center px-2 py-1 rounded-full border ml-1 ' +
-                        (detectedCondition === conditions
-                          ? 'border-green-400 text-green-600'
-                          : 'border-yellow-400 text-yellow-700')
-                      }
-                    >
-                      Detected: <span className="ml-1 font-semibold">{detectedCondition}</span>
+                <>
+                  <div className="mt-3 text-xs text-center">
+                    <span className="inline-flex items-center justify-center px-2 py-1 rounded-full border border-gray-300 mr-1">
+                      Selected: <span className="ml-1 font-semibold">{conditions}</span>
                     </span>
-                  )}
-                </div>
+                    {detectedCondition && (
+                      <span
+                        className={
+                          'inline-flex items-center justify-center px-2 py-1 rounded-full border ml-1 ' +
+                          (detectedCondition === conditions
+                            ? 'border-green-400 text-green-600'
+                            : 'border-yellow-400 text-yellow-700')
+                        }
+                      >
+                        Detected: <span className="ml-1 font-semibold">{detectedCondition}</span>
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="mt-1 text-[11px] text-gray-500 text-center leading-relaxed">
+                    <div>
+                      Road type:{' '}
+                      <span className="font-semibold">
+                        {roadType}
+                      </span>
+                    </div>
+                    <div>
+                      Alert filter:{' '}
+                      <span className="font-semibold">
+                        {selectedAlertType === 'all' ? 'All types' : selectedAlertType}
+                      </span>
+                    </div>
+                  </div>
+                </>
               )}
             </div>
 
-            {/* Dropdowns */}
             <div className="space-y-3">
-              {/* Live Camera Dropdown + search */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Live camera
@@ -971,7 +1006,6 @@ const TrafficWeatherDashboard: React.FC = () => {
                 </p>
               </div>
 
-              {/* Road Type Dropdown (now affects camera list) */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Road Type
@@ -987,7 +1021,6 @@ const TrafficWeatherDashboard: React.FC = () => {
                 </select>
               </div>
 
-              {/* Conditions Dropdown (now affects alerts + condition comparison) */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Conditions
@@ -1007,11 +1040,10 @@ const TrafficWeatherDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Column - Weather Forecast & Alerts */}
+    
         <div className="bg-white rounded-lg border-2 border-gray-300 p-6">
           <h2 className="text-xl font-semibold mb-4">Weather Forecast & Alerts</h2>
 
-          {/* Weather Forecast (Open-Meteo) */}
           <div className="border border-gray-300 rounded-lg p-4 mb-4">
             {loading ? (
               <div className="flex items-center justify-center py-8">
@@ -1036,7 +1068,6 @@ const TrafficWeatherDashboard: React.FC = () => {
             )}
           </div>
 
-          {/* FMI Point Forecast Card */}
           <div className="border border-gray-300 rounded-lg p-4 mb-4">
             <h3 className="text-lg font-semibold mb-2">
               FMI Road Weather (Point Forecast)
@@ -1091,7 +1122,6 @@ const TrafficWeatherDashboard: React.FC = () => {
             )}
           </div>
 
-          {/* Alerts */}
           <div className="border border-gray-300 rounded-lg p-4">
             <div className="flex items-center justify-between mb-3 gap-4">
               <div className="flex flex-col">
@@ -1108,7 +1138,6 @@ const TrafficWeatherDashboard: React.FC = () => {
                 </span>
               </div>
 
-              {/* Alert type filter */}
               <div className="flex flex-col items-end">
                 <label className="text-xs text-gray-500 mb-1">
                   Filter by warning type
@@ -1135,7 +1164,6 @@ const TrafficWeatherDashboard: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              {/* Alert List */}
               <div className="space-y-2">
                 {selectedCamera && nearestWeatherStation && filteredAlerts.length === 0 && (
                   <div className="text-sm text-gray-500 mb-2">
@@ -1182,7 +1210,28 @@ const TrafficWeatherDashboard: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-center border border-gray-300 rounded-lg p-4">
-                <FinlandRegionsMap selectedRegion={selectedRegion} />
+                {selectedCameraLocation ? (
+                  <MapContainer
+                    center={[selectedCameraLocation.lat, selectedCameraLocation.lon]}
+                    zoom={8}
+                    scrollWheelZoom={false}
+                   className="w-full h-80 rounded-md"
+                  >
+                    <TileLayer
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                      attribution="&copy; OpenStreetMap contributors"
+                    />
+                    <Circle
+                      center={[selectedCameraLocation.lat, selectedCameraLocation.lon]}
+                      radius={20000} // 20 km highlight
+                      pathOptions={{ color: 'blue', fillOpacity: 0.2 }}
+                    />
+                  </MapContainer>
+                ) : (
+                  <p className="text-sm text-gray-500 text-center">
+                    Select a live camera to view the location on the map.
+                  </p>
+                )}
               </div>
             </div>
           </div>
