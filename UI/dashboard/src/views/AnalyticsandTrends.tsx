@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from 'recharts';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts';
 import { Bell, Mail, Send, X } from 'lucide-react';
 
 const AnalyticsandTrends: React.FC = () => {
@@ -7,7 +15,9 @@ const AnalyticsandTrends: React.FC = () => {
   const [notification, setNotification] = useState<'push' | 'email'>('push');
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [location, setLocation] = useState<'on' | 'off'>('off');
-  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
+    null
+  );
   const [locationError, setLocationError] = useState<string>('');
   const [showNotificationTest, setShowNotificationTest] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState('');
@@ -165,14 +175,16 @@ const AnalyticsandTrends: React.FC = () => {
           : 'bg-gradient-to-br from-gray-100 via-gray-200 to-gray-300'
       }`}
     >
-      <div className="w-full max-w-6xl mx-auto space-y-6">
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1.3fr)] gap-6">
+      {/* WIDER CONTAINER */}
+      <div className="w-full max-w-[1600px] mx-auto space-y-6">
+        {/* SIDE BY SIDE, LEFT MUCH WIDER */}
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-6 xl:gap-8">
+          {/* Left Side - Charts */}
           <div
             className={`rounded-2xl shadow-lg p-6 sm:p-8 hover:shadow-xl transition-all duration-300 h-full ${
-             theme === 'dark'
-  ? 'bg-gray-800'
-  : 'bg-gray-100/80 backdrop-blur-sm'
-
+              theme === 'dark'
+                ? 'bg-gray-800'
+                : 'bg-gray-100/80 backdrop-blur-sm'
             }`}
           >
             <h2
@@ -198,7 +210,7 @@ const AnalyticsandTrends: React.FC = () => {
                     : 'bg-gradient-to-br from-blue-50 to-indigo-50'
                 }`}
               >
-                <ResponsiveContainer width="100%" height={240}>
+                <ResponsiveContainer width="100%" height={320}>
                   <LineChart data={getTemperatureData()}>
                     <CartesianGrid
                       strokeDasharray="3 3"
@@ -277,7 +289,7 @@ const AnalyticsandTrends: React.FC = () => {
                     : 'bg-gradient-to-br from-purple-50 to-pink-50'
                 }`}
               >
-                <ResponsiveContainer width="100%" height={240}>
+                <ResponsiveContainer width="100%" height={320}>
                   <LineChart data={trafficData}>
                     <CartesianGrid
                       strokeDasharray="3 3"
@@ -345,10 +357,9 @@ const AnalyticsandTrends: React.FC = () => {
           {/* Right Side - Settings and Personalization */}
           <div
             className={`rounded-2xl shadow-lg p-6 sm:p-8 hover:shadow-xl transition-all duration-300 h-full ${
-             theme === 'dark'
-  ? 'bg-gray-800'
-  : 'bg-gray-100/80 backdrop-blur-sm'
-
+              theme === 'dark'
+                ? 'bg-gray-800'
+                : 'bg-gray-100/80 backdrop-blur-sm'
             }`}
           >
             <h2
@@ -359,6 +370,7 @@ const AnalyticsandTrends: React.FC = () => {
               Settings and Personalization
             </h2>
 
+            {/* User Preferences */}
             <div
               className={`rounded-xl p-4 sm:p-6 mb-4 sm:mb-5 border transition-all duration-300 ${
                 theme === 'dark'
@@ -396,6 +408,7 @@ const AnalyticsandTrends: React.FC = () => {
               </div>
             </div>
 
+            {/* Notifications */}
             <div
               className={`rounded-xl p-4 sm:p-6 mb-4 sm:mb-5 border transition-all duration-300 ${
                 theme === 'dark'
@@ -437,6 +450,7 @@ const AnalyticsandTrends: React.FC = () => {
               </div>
             </div>
 
+            {/* Theme Toggle */}
             <div
               className={`rounded-xl p-4 sm:p-6 mb-4 sm:mb-5 border transition-all duration-300 ${
                 theme === 'dark'
@@ -465,6 +479,7 @@ const AnalyticsandTrends: React.FC = () => {
               </div>
             </div>
 
+            {/* Location */}
             <div
               className={`rounded-xl p-4 sm:p-6 border transition-all duration-300 ${
                 theme === 'dark'
@@ -522,6 +537,7 @@ const AnalyticsandTrends: React.FC = () => {
           </div>
         </div>
 
+        {/* Notification popup */}
         {showNotificationTest && (
           <div
             className={`fixed top-4 right-4 w-96 rounded-2xl shadow-2xl p-6 z-50 transition-all duration-300 ${
