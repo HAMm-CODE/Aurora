@@ -1,13 +1,20 @@
-import { NavLink } from "react-router-dom";
-import '../styles/Sidebar.css'
+import { NavLink, NavLinkProps } from "react-router-dom";
+
+const navLinkClass: NavLinkProps["className"] = ({ isActive }) => {
+  return `
+    block py-5 pl-[10px] no-underline border-b border-black
+    ${isActive ? "text-white font-bold" : "text-[#b8b8ce]"}
+  `;
+}
 
 export default function Sidebar() {
   return (
-    <div className="sidebar">
-      <nav className="sidebar-nav">
-        <NavLink to="/" end>Home</NavLink>
-        <NavLink to="/analytics" end>Analytics</NavLink>
-        <NavLink to="/liveTraffic" end>Live Traffic</NavLink>
+    <div className="w-[22%] bg-[#1e1e2f] text-white flex flex-col text-[20px]">
+      <nav>
+        <NavLink className={navLinkClass} to="/" end>Home Dashboard Overview</NavLink>
+        <NavLink className={navLinkClass} to="/location" end>Location-Based Insights</NavLink>
+        <NavLink className={navLinkClass} to="/analytics" end>Analytics and Trends</NavLink>
+        <NavLink className={navLinkClass} to="/liveTraffic" end>Live Traffic and Road Conditions</NavLink>
       </nav>
     </div>
   );
