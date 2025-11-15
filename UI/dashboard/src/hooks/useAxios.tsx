@@ -2,7 +2,7 @@ import axios from 'axios'
 import { useState, useEffect, useCallback } from 'react'
 
 const api = axios.create({
-  baseURL: "",
+  baseURL: "http://localhost:8080/api/",
   headers: { 'Content-Type': 'application/json' },
 })
 
@@ -14,7 +14,7 @@ interface UseAxiosProps {
   immediate?: boolean
 }
 
-export function useAxios<T = any>({
+export default function useAxios<T = any>({
   url,
   method = 'get',
   body,
@@ -26,6 +26,7 @@ export function useAxios<T = any>({
   const [error, setError] = useState<string | null>(null)
 
   const fetchData = useCallback(async () => {
+    console.log("fetching data")
     setLoading(true)
     setError(null)
     try {

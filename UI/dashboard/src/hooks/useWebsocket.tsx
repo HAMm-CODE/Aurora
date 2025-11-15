@@ -5,7 +5,7 @@ interface UseWebSocketProps {
   autoReconnect?: boolean
 }
 
-export function useWebSocket<T = any>({
+export default function useWebSocket<T = any>({
   url,
   autoReconnect = true,
 }: UseWebSocketProps) {
