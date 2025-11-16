@@ -53,7 +53,7 @@ It helps drivers, logistics operators, and authorities make safer travel decisio
 https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road%20Weather%20architecture.drawio.png?ref_type=heads
 - **Frontend:** React + Redux + Material UI + Recharts + Leaflet
 - **Backend:** Java Spring Boot
-- **Containerization:** Docker (frontend + backend containers)
+- **Containerization:** Docker (frontend + backend containers), [for now frontend is running on Docker only]
 - **APIs Used:**
   - Digitraffic (road, traffic, cameras, maintenance)
   - FMI (weather forecasts, observations, warnings)
@@ -71,13 +71,12 @@ https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/yourusername/smart-road-weather-dashboard.git
-   cd smart-road-weather-dashboard
+   git clone git@course-gitlab.tuni.fi:compse110-fall2025/aurora.git
    ```
 
 2. **Start backend and frontend**
-   - Backend startup guide in ./smart-road-weather-dashboard/README.md
-   - Frontend startup guide in ./UI/README.md
+   - Full backend startup guide in ./smart-road-weather-dashboard/README.md
+   - Full frontend startup guide in ./UI/README.md
 
 3. **Access the application**
    ```
