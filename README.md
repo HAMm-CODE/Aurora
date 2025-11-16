@@ -65,7 +65,7 @@ https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road
 ### Prerequisites
 - Node.js (v18+)
 - Java (JDK 17+)
-- Docker & Docker Compose
+- Docker
 
 ### Steps
 
@@ -75,15 +75,13 @@ https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road
    cd smart-road-weather-dashboard
    ```
 
-2. **Start with Docker**
-   ```bash
-   docker-compose up --build
-   ```
-   This will start both **frontend** and **backend** containers.
+2. **Start backend and frontend**
+   - Backend startup guide in ./smart-road-weather-dashboard/README.md
+   - Frontend startup guide in ./UI/README.md
 
 3. **Access the application**
    ```
-   http://localhost:3000
+   http://localhost:4000
    ```
 
 ---
