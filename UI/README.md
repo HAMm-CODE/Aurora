@@ -40,37 +40,40 @@ Run container with image: \
 
 `ui can now be accessed at http://localhost:4000`
 
-src/
-├── components/                 # Reusable UI components
-│   ├── Sidebar.tsx            # Navigation sidebar component
-│   └── Topbar.tsx             # Top navigation bar component
-├── containers/                 # Container components for layout
-│   └── ViewContainer.tsx      # Main view container wrapper
-├── hooks/                      # Custom React hooks
-│   ├── useAxios.tsx           # HTTP requests hook
-│   └── useWebsocket.tsx       # WebSocket connection hook
-├── views/                      # Main application views/pages
-│   ├── AnalyticsandTrends.tsx # Analytics and trends dashboard
-│   ├── FinlandRegionsMap.tsx  # Map visualization for Finnish regions
-│   ├── HomeView.tsx           # Homepage/dashboard view
-│   ├── LocationView.tsx       # Location-specific data view
-│   └── TrafficWeatherDashboard.tsx # Combined traffic and weather dashboard
-├── App.tsx                     # Main application component
-├── main.tsx                   # Application entry point
-└── index.css                  # Global styles and CSS
 
-public/                        # Static assets
-├── fnMap.png                  # Finland map image asset
-└── index.html                 # HTML template
+## Project Structure
 
-config/                        # Configuration files
-├── tsconfig.json              # TypeScript configuration
-├── tsconfig.app.json          # App-specific TypeScript config
-├── vite-env.d.ts              # Vite environment types
-├── eslint.config.js           # ESLint configuration
-└── package.json               # Project dependencies and scripts
+src/\
+├── components/                 # Reusable UI components\
+│   ├── Sidebar.tsx            # Navigation sidebar component\
+│   └── Topbar.tsx             # Top navigation bar component\
+├── containers/                 # Container components for layout\
+│   └── ViewContainer.tsx      # Main view container wrapper\
+├── hooks/                      # Custom React hooks\
+│   ├── useAxios.tsx           # HTTP requests hook\
+│   └── useWebsocket.tsx       # WebSocket connection hook\
+├── views/                      # Main application views/pages\
+│   ├── AnalyticsandTrends.tsx # Analytics and trends dashboard\
+│   ├── FinlandRegionsMap.tsx  # Map visualization for Finnish\ regions\
+│   ├── HomeView.tsx           # Homepage/dashboard view\
+│   ├── LocationView.tsx       # Location-specific data view\
+│   └── TrafficWeatherDashboard.tsx # Combined traffic & weather\ dashboard\
+├── App.tsx                     # Main application component\
+├── main.tsx                   # Application entry point\
+└── index.css                  # Global styles and CSS\
+\
+public/                        # Static assets\
+├── fnMap.png                  # Finland map image asset\
+└── index.html                 # HTML template\
 
-docs/                          # Documentation
+config/                        # Configuration files\
+├── tsconfig.json              # TypeScript configuration\
+├── tsconfig.app.json          # App-specific TypeScript config\
+├── vite-env.d.ts              # Vite environment types\
+├── eslint.config.js           # ESLint configuration\
+└── package.json               # Project dependencies and scripts\
+\
+docs/                          # Documentation\
 └── README.md                  # Project documentation
 
 
