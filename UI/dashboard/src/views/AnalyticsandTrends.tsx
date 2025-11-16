@@ -557,7 +557,7 @@ const AnalyticsandTrends: React.FC = () => {
                 ) : (
                   <Mail className="w-5 h-5" />
                 )}
-                Test {notification === 'push' ? 'Push Notification' : 'Email'}
+                {notification === 'push' ? 'Push Notification' : 'Email'}
               </h3>
               <button
                 onClick={() => setShowNotificationTest(false)}
