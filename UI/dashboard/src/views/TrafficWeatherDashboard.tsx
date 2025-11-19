@@ -1545,11 +1545,11 @@ const TrafficWeatherDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between mb-2">
+                {/* <div className="flex items-center justify-between mb-2">
                   <span className="text-xs text-slate-500">
                     Source: FMI CAP (region-aware; falls back to national warnings)
                   </span>
-                </div>
+                </div> */}
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -1558,14 +1558,14 @@ const TrafficWeatherDashboard: React.FC = () => {
                         Select a live camera to view official FMI warnings for that area.
                       </div>
                     )}
-
+{/* 
                     {selectedCamera &&
                       alerts.length === 0 && (
                         <div className="text-sm text-slate-400 mb-2">
                           No active FMI weather warnings for this region – showing default
                           information message.
                         </div>
-                      )}
+                      )} */}
 
                     {selectedCamera &&
                       alerts.length > 0 &&

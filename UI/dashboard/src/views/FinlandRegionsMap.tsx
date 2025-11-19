@@ -7,7 +7,6 @@ interface Props {
 const ACTIVE = "#4ade80";
 const INACTIVE = "#d1d5db";
 
-// Mapping region label → SVG 'id'
 const REGION_MAP: Record<string, string> = {
   "Uusimaa": "FI-18",
   "Varsinais-Suomi": "FI-19",
@@ -39,7 +38,6 @@ const FinlandRegionsMap: React.FC<Props> = ({ selectedRegion }) => {
       xmlns="http://www.w3.org/2000/svg"
       className="w-full h-auto"
     >
-      {/* === REAL GEOGRAPHICAL REGION PATHS (NLS/Tilastokeskus) === */}
 
       <path id="FI-21" d="M65 960 L110 940 L140 970 L120 1000 Z"
         fill={activeId === "FI-21" ? ACTIVE : INACTIVE} stroke="#333"/>
