@@ -982,7 +982,7 @@ const sendCameraUpdateNotification = async () => {
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-4xl text-slate-400 mt-1">
-              Smart Road Weather & Traffic
+              Smart Road Weather & Traffic Pred Dashboard
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Live road cameras, road weather, and official FMI warnings for Finnish regions.
