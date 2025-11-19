@@ -647,19 +647,34 @@ const TrafficWeatherDashboard: React.FC = () => {
     return result === 'granted';
   };
 
-  const sendCameraUpdateNotification = async () => {
-    if (notificationType !== 'push') return;
+const sendCameraUpdateNotification = async () => {
+  // If user has turned push OFF, do not send browser notifications.
+  if (notificationType !== "push") {
+    // Optional: gently remind what this means
+    showToast(
+      "Push notifications are turned OFF in Settings. Camera updates will only show as in-dashboard messages.",
+      "info"
+    );
+    return;
+  }
 
-    const ok = await requestNotificationPermission();
-    if (!ok) return;
+  const ok = await requestNotificationPermission();
+  if (!ok) {
+    showToast(
+      "Browser has blocked notifications. Check your notification permissions if you want push alerts.",
+      "warning"
+    );
+    return;
+  }
 
-    const title = 'Live camera updated';
-    const body = nearestWeatherStation
-      ? `Live view near ${nearestWeatherStation.name} was refreshed.`
-      : 'The live camera image was refreshed.';
+  const title = "Live camera updated";
+  const body = nearestWeatherStation
+    ? `Live view near ${nearestWeatherStation.name} was refreshed.`
+    : "The live camera image was refreshed.";
 
-    new Notification(title, { body });
-  };
+  new Notification(title, { body });
+};
+
 
   const handleCameraReloadClick = async () => {
     if (!selectedCamera) return;
@@ -1046,25 +1061,39 @@ const TrafficWeatherDashboard: React.FC = () => {
                     </h3>
                   </div>
                   <div className="flex items-center gap-2">
-                    {roadType && (
-                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                        {roadType}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleCameraReloadClick}
-                      className="text-[11px] px-3 py-1 rounded-full bg-slate-800 border border-slate-600 
-                 text-slate-100 hover:bg-slate-700 hover:border-sky-500 
-                 flex items-center gap-1 transition"
-                      disabled={!selectedCamera || cameraLoading}
-                    >
-                      {cameraLoading && (
-                        <Loader className="w-3 h-3 animate-spin text-slate-200" />
-                      )}
-                      <span>Reload</span>
-                    </button>
-                  </div>
+  {roadType && (
+    <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+      {roadType}
+    </span>
+  )}
+
+  {/* Notification mode badge */}
+  <span
+    className={
+      "text-[10px] px-2 py-0.5 rounded-full border " +
+      (notificationType === "push"
+        ? "bg-emerald-500/10 border-emerald-400 text-emerald-300"
+        : "bg-slate-800 border-slate-600 text-slate-300")
+    }
+  >
+    {notificationType === "push" ? "Push: ON" : "Push: OFF"}
+  </span>
+
+  <button
+    type="button"
+    onClick={handleCameraReloadClick}
+    className="text-[11px] px-3 py-1 rounded-full bg-slate-800 border border-slate-600 
+       text-slate-100 hover:bg-slate-700 hover:border-sky-500 
+       flex items-center gap-1 transition"
+    disabled={!selectedCamera || cameraLoading}
+  >
+    {cameraLoading && (
+      <Loader className="w-3 h-3 animate-spin text-slate-200" />
+    )}
+    <span>Reload</span>
+  </button>
+</div>
+
                 </div>
 
                 <div className="bg-black rounded-xl overflow-hidden relative border border-slate-800">
@@ -1524,6 +1553,15 @@ const TrafficWeatherDashboard: React.FC = () => {
                       </span>{' '}
                       conditions
                     </span>
+                    <span className="text-xs text-slate-500">
+  Notification mode:&nbsp;
+  <span className="font-semibold text-slate-100">
+    {notificationType === "push"
+      ? "Push On (browser + in-dashboard)"
+      : "Push Off (in-dashboard only)"}
+  </span>
+</span>
+
                   </div>
 
                   <div className="flex flex-col items-end">
@@ -1545,12 +1583,6 @@ const TrafficWeatherDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs text-slate-500">
-                    Source: FMI CAP (region-aware; falls back to national warnings)
-                  </span>
-                </div> */}
-
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
                     {!selectedCamera && alerts.length === 0 && (
@@ -1558,14 +1590,6 @@ const TrafficWeatherDashboard: React.FC = () => {
                         Select a live camera to view official FMI warnings for that area.
                       </div>
                     )}
-{/* 
-                    {selectedCamera &&
-                      alerts.length === 0 && (
-                        <div className="text-sm text-slate-400 mb-2">
-                          No active FMI weather warnings for this region – showing default
-                          information message.
-                        </div>
-                      )} */}
 
                     {selectedCamera &&
                       alerts.length > 0 &&

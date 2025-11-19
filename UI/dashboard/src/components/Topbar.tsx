@@ -3,7 +3,6 @@ import SettingsIcon from "@mui/icons-material/Settings";
 import CloseIcon from "@mui/icons-material/Close";
 import { useSettings } from "../views/SettingsContext";
 
-// Reusable radio button styled like in Analytics & Trends
 const RadioButton = ({
   checked,
   onChange,
@@ -68,7 +67,6 @@ const Topbar: React.FC = () => {
 
   return (
     <>
-      {/* TOPBAR */}
       <header className="h-[64px] bg-white border-b border-slate-200 shadow-sm flex items-center justify-between px-6">
         <div>
           <h3 className="text-xl font-semibold text-slate-800 tracking-wide">
@@ -87,11 +85,10 @@ const Topbar: React.FC = () => {
         </div>
       </header>
 
-      {/* SETTINGS MODAL */}
       {open && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm"
-          onClick={() => setOpen(false)} // click on backdrop closes
+          onClick={() => setOpen(false)}
         >
           <div
             className={`w-full max-w-xl mx-4 rounded-2xl shadow-2xl border ${
@@ -99,9 +96,8 @@ const Topbar: React.FC = () => {
                 ? "bg-gray-900 border-gray-700"
                 : "bg-white border-slate-200"
             } p-5 sm:p-6 md:p-7 relative max-h-[90vh] overflow-y-auto`}
-            onClick={(e) => e.stopPropagation()} // prevent closing when clicking inside
+            onClick={(e) => e.stopPropagation()}
           >
-            {/* Modal header */}
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h2
@@ -136,7 +132,7 @@ const Topbar: React.FC = () => {
             </div>
 
             <div className="space-y-4 sm:space-y-5">
-              {/* TEMPERATURE UNIT */}
+              {/* Temperature Unit */}
               <div
                 className={`rounded-xl p-4 border transition-all duration-300 ${
                   theme === "dark"
@@ -185,7 +181,7 @@ const Topbar: React.FC = () => {
                 </div>
               </div>
 
-              {/* NOTIFICATIONS */}
+              {/* Notifications – PUSH ON/OFF */}
               <div
                 className={`rounded-xl p-4 border transition-all duration-300 ${
                   theme === "dark"
@@ -205,28 +201,30 @@ const Topbar: React.FC = () => {
                     theme === "dark" ? "text-gray-400" : "text-gray-600"
                   }`}
                 >
-                  Define how road condition changes and camera refresh events notify you.
+                  Control whether browser push notifications are used for camera refresh
+                  events and detected road condition changes.
                 </p>
                 <div className="flex items-center justify-between gap-4">
                   <RadioButton
                     checked={notificationType === "push"}
                     onChange={() => setNotificationType("push")}
-                    label="Push"
+                    label="Push On"
                     theme={theme}
                   />
                   <RadioButton
-                    checked={notificationType === "email"}
-                    onChange={() => setNotificationType("email")}
-                    label="Email"
+                    checked={notificationType === "off"}
+                    onChange={() => setNotificationType("off")}
+                    label="Push Off"
                     theme={theme}
                   />
                 </div>
                 <p className="text-[10px] mt-2 text-slate-500">
-                  Push notifications are used for in-browser alerts (e.g. camera updated).
+                  When Push is OFF, only in-dashboard messages (banners/toasts) will be
+                  shown — no browser-level alerts.
                 </p>
               </div>
 
-              {/* THEME */}
+              {/* Theme */}
               <div
                 className={`rounded-xl p-4 border transition-all duration-300 ${
                   theme === "dark"
@@ -264,7 +262,7 @@ const Topbar: React.FC = () => {
                 </div>
               </div>
 
-              {/* LOCATION */}
+              {/* Location */}
               <div
                 className={`rounded-xl p-4 border transition-all duration-300 ${
                   theme === "dark"
@@ -294,7 +292,7 @@ const Topbar: React.FC = () => {
                     label="On"
                     theme={theme}
                   />
-                <RadioButton
+                  <RadioButton
                     checked={!locationEnabled}
                     onChange={() => setLocationEnabled(false)}
                     label="Off"
@@ -308,7 +306,6 @@ const Topbar: React.FC = () => {
               </div>
             </div>
 
-            {/* Optional footer */}
             <div className="mt-5 flex justify-end">
               <button
                 type="button"
