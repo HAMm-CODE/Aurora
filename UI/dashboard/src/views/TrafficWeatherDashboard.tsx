@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Info, Sun, Cloud, CloudRain, CloudSnow, Wind, Loader } from 'lucide-react';
 import { MapContainer, TileLayer, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { useSettings } from './SettingsContext'; 
+import { useSettings } from './SettingsContext';
 
 interface WeatherData {
   temp: string;
@@ -402,9 +402,9 @@ const TrafficWeatherDashboard: React.FC = () => {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   };
@@ -489,8 +489,7 @@ const TrafficWeatherDashboard: React.FC = () => {
             setAlerts(fmiAlerts);
             setSelectedAlertType('all');
             showToast(
-              `Updated FMI alerts for ${region} (${fmiAlerts.length} active warning${
-                fmiAlerts.length === 1 ? '' : 's'
+              `Updated FMI alerts for ${region} (${fmiAlerts.length} active warning${fmiAlerts.length === 1 ? '' : 's'
               }).`,
               'info'
             );
@@ -891,8 +890,7 @@ const TrafficWeatherDashboard: React.FC = () => {
       if (prev !== detectedCondition) {
         if (prev) {
           showToast(
-            `Detected road condition near ${
-              nearestWeatherStation?.name || 'the selected camera'
+            `Detected road condition near ${nearestWeatherStation?.name || 'the selected camera'
             } updated: ${detectedCondition}.`,
             'info'
           );
@@ -928,8 +926,8 @@ const TrafficWeatherDashboard: React.FC = () => {
     alertsFilteredByTypeAndCondition.length > 0
       ? alertsFilteredByTypeAndCondition
       : alertsFilteredByType.length > 0
-      ? alertsFilteredByType
-      : alerts;
+        ? alertsFilteredByType
+        : alerts;
 
   const defaultAlert: Alert = {
     color: 'green',
@@ -947,21 +945,19 @@ const TrafficWeatherDashboard: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen w-full px-4 py-6 sm:px-6 lg:px-10 ${
-        theme === 'dark'
+      className={`min-h-screen w-full px-4 py-6 sm:px-6 lg:px-10 ${theme === 'dark'
           ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
           : 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300'
-      }`}
+        }`}
     >
       {toast && (
         <div
-          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border shadow-lg text-sm ${
-            toast.type === 'success'
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border shadow-lg text-sm ${toast.type === 'success'
               ? 'bg-emerald-600/90 border-emerald-400 text-white'
               : toast.type === 'warning'
-              ? 'bg-amber-500/90 border-amber-300 text-slate-950'
-              : 'bg-slate-800/95 border-slate-600 text-slate-50'
-          }`}
+                ? 'bg-amber-500/90 border-amber-300 text-slate-950'
+                : 'bg-slate-800/95 border-slate-600 text-slate-50'
+            }`}
         >
           {toast.message}
         </div>
@@ -970,36 +966,12 @@ const TrafficWeatherDashboard: React.FC = () => {
       <div className="w-full space-y-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-50 tracking-tight">
+            <h1 className="text-4xl text-slate-400 mt-1">
               Smart Road Weather & Traffic
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Live road cameras, road weather, and official FMI warnings for Finnish regions.
             </p>
-          </div>
-          <div className="flex flex-col items-end gap-1 text-xs text-slate-300">
-            <div>
-              Theme:{' '}
-              <span className="font-semibold">
-                {theme === 'dark' ? 'Dark' : 'Light'}
-              </span>
-            </div>
-            <div>
-              Temp unit:{' '}
-              <span className="font-semibold">{unitSymbol}</span>
-            </div>
-            <div>
-              Location setting:{' '}
-              <span className="font-semibold">
-                {locationEnabled ? 'On' : 'Off'}
-              </span>
-            </div>
-            <div>
-              Notifications:{' '}
-              <span className="font-semibold">
-                {notificationType === 'push' ? 'Push' : 'Email'}
-              </span>
-            </div>
           </div>
           {selectedRegion && (
             <div className="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-slate-900/70 border border-slate-700 shadow-sm">
@@ -1341,10 +1313,15 @@ const TrafficWeatherDashboard: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-5">
                     <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/80">
-                      <label className="block text-lg font-semibold text-slate-200 mb-3 flex items-center gap-1">
-                        Road type
+                      <label className="block text-lg font-semibold text-slate-200 mb-3 flex items-center justify-between mt-2">
+                        <span className="flex flex-col leading-tight">
+                          Road
+                          <span>type</span>
+                        </span>
+
                         <InfoTooltip text="Choose whether to show cameras on highways, local roads or city streets. Only existing cameras for that category are listed, which may temporarily hide the live image until you select a matching camera." />
                       </label>
+
 
                       <select
                         value={roadType}
@@ -1368,7 +1345,7 @@ const TrafficWeatherDashboard: React.FC = () => {
 
                     <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/80">
                       <label className="block text-lg font-semibold text-slate-200 mb-3 flex items-center gap-1">
-                        Conditions (filter)
+                        Road Conditions
                         <InfoTooltip text="Use this to focus on icy, wet or snowy warnings. The 'Detected' condition is derived from Digitraffic sensors and FMI model data near the selected camera." />
                       </label>
 
@@ -1428,11 +1405,10 @@ const TrafficWeatherDashboard: React.FC = () => {
                       return (
                         <div
                           key={index}
-                          className={`relative border rounded-xl p-3 flex flex-col items-center ${
-                            isNow
+                          className={`relative border rounded-xl p-3 flex flex-col items-center ${isNow
                               ? 'border-emerald-400 bg-emerald-500/10 shadow-lg'
                               : 'border-slate-800 bg-slate-900/80'
-                          }`}
+                            }`}
                         >
                           {isNow && (
                             <span className="absolute top-1 right-2 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-semibold">
@@ -1610,13 +1586,12 @@ const TrafficWeatherDashboard: React.FC = () => {
                       >
                         <div className="flex items-center gap-2">
                           <div
-                            className={`w-2.5 h-2.5 rounded-full ${
-                              alert.color === 'red'
+                            className={`w-2.5 h-2.5 rounded-full ${alert.color === 'red'
                                 ? 'bg-rose-500'
                                 : alert.color === 'green'
-                                ? 'bg-emerald-400'
-                                : 'bg-amber-400'
-                            }`}
+                                  ? 'bg-emerald-400'
+                                  : 'bg-amber-400'
+                              }`}
                           ></div>
                           <span className="text-xs uppercase tracking-wide text-slate-200">
                             {alert.eventName || 'Weather warning'}
