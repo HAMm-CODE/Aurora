@@ -9,12 +9,20 @@ import {
   Tooltip,
 } from 'recharts';
 import { Bell, Mail, Send, X } from 'lucide-react';
+import { useSettings } from './SettingsContext';
 
 const AnalyticsandTrends: React.FC = () => {
-  const [preferences, setPreferences] = useState<'celsius' | 'fahrenheit'>('celsius');
-  const [notification, setNotification] = useState<'push' | 'email'>('push');
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const [location, setLocation] = useState<'on' | 'off'>('off');
+  const {
+    theme,
+    setTheme,
+    temperatureUnit,
+    setTemperatureUnit,
+    notificationType,
+    setNotificationType,
+    locationEnabled,
+    setLocationEnabled,
+  } = useSettings();
+
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(
     null
   );
@@ -46,7 +54,7 @@ const AnalyticsandTrends: React.FC = () => {
   const celsiusToFahrenheit = (celsius: number) => (celsius * 9) / 5 + 32;
 
   const getTemperatureData = () => {
-    if (preferences === 'fahrenheit') {
+    if (temperatureUnit === 'fahrenheit') {
       return frictionData.map((item) => ({
         temp: Math.round(celsiusToFahrenheit(item.temp)),
         friction: item.friction,
@@ -56,7 +64,7 @@ const AnalyticsandTrends: React.FC = () => {
   };
 
   const temperatureLabel =
-    preferences === 'celsius' ? 'Temperature (°C)' : 'Temperature (°F)';
+    temperatureUnit === 'celsius' ? 'Temperature (°C)' : 'Temperature (°F)';
 
   const trafficData = [
     { weather: 20, volume: 4.7 },
@@ -115,19 +123,19 @@ const AnalyticsandTrends: React.FC = () => {
   );
 
   const sendNotification = () => {
-    if (notification === 'push' && (!notificationTitle || !notificationMessage)) {
+    if (notificationType === 'push' && (!notificationTitle || !notificationMessage)) {
       alert('Please fill in both title and message');
       return;
     }
-    if (notification === 'email' && (!emailSubject || !emailBody)) {
+    if (notificationType === 'email' && (!emailSubject || !emailBody)) {
       alert('Please fill in both subject and body');
       return;
     }
 
     const newNotification = {
-      type: notification,
-      title: notification === 'push' ? notificationTitle : emailSubject,
-      message: notification === 'push' ? notificationMessage : emailBody,
+      type: notificationType,
+      title: notificationType === 'push' ? notificationTitle : emailSubject,
+      message: notificationType === 'push' ? notificationMessage : emailBody,
       timestamp: new Date().toLocaleTimeString(),
     };
 
@@ -140,8 +148,10 @@ const AnalyticsandTrends: React.FC = () => {
   };
 
   const toggleLocation = (value: 'on' | 'off') => {
-    setLocation(value);
-    if (value === 'on') {
+    const enable = value === 'on';
+    setLocationEnabled(enable);
+
+    if (enable) {
       if (navigator.geolocation) {
         navigator.geolocation.getCurrentPosition(
           (position) => {
@@ -175,11 +185,8 @@ const AnalyticsandTrends: React.FC = () => {
           : 'bg-gradient-to-br from-gray-100 via-gray-200 to-gray-300'
       }`}
     >
-      {/* WIDER CONTAINER */}
       <div className="w-full max-w-[1600px] mx-auto space-y-6">
-        {/* SIDE BY SIDE, LEFT MUCH WIDER */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-6 xl:gap-8">
-          {/* Left Side - Charts */}
           <div
             className={`rounded-2xl shadow-lg p-6 sm:p-8 hover:shadow-xl transition-all duration-300 h-full ${
               theme === 'dark'
@@ -354,7 +361,6 @@ const AnalyticsandTrends: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Side - Settings and Personalization */}
           <div
             className={`rounded-2xl shadow-lg p-6 sm:p-8 hover:shadow-xl transition-all duration-300 h-full ${
               theme === 'dark'
@@ -370,7 +376,6 @@ const AnalyticsandTrends: React.FC = () => {
               Settings and Personalization
             </h2>
 
-            {/* User Preferences */}
             <div
               className={`rounded-xl p-4 sm:p-6 mb-4 sm:mb-5 border transition-all duration-300 ${
                 theme === 'dark'
@@ -387,13 +392,13 @@ const AnalyticsandTrends: React.FC = () => {
               </h3>
               <div className="flex items-center justify-between gap-4 px-1 sm:px-2">
                 <RadioButton
-                  checked={preferences === 'celsius'}
-                  onChange={() => setPreferences('celsius')}
+                  checked={temperatureUnit === 'celsius'}
+                  onChange={() => setTemperatureUnit('celsius')}
                   label="Celsius (°C)"
                 />
                 <RadioButton
-                  checked={preferences === 'fahrenheit'}
-                  onChange={() => setPreferences('fahrenheit')}
+                  checked={temperatureUnit === 'fahrenheit'}
+                  onChange={() => setTemperatureUnit('fahrenheit')}
                   label="Fahrenheit (°F)"
                 />
               </div>
@@ -404,11 +409,11 @@ const AnalyticsandTrends: React.FC = () => {
                     : 'bg-blue-100 text-blue-700'
                 }`}
               >
-                Chart temperature unit: {preferences === 'celsius' ? '°C' : '°F'}
+                Chart & dashboard temperature unit:{' '}
+                {temperatureUnit === 'celsius' ? '°C' : '°F'}
               </div>
             </div>
 
-            {/* Notifications */}
             <div
               className={`rounded-xl p-4 sm:p-6 mb-4 sm:mb-5 border transition-all duration-300 ${
                 theme === 'dark'
@@ -438,19 +443,18 @@ const AnalyticsandTrends: React.FC = () => {
               </div>
               <div className="flex items-center justify-between gap-4 px-1 sm:px-2">
                 <RadioButton
-                  checked={notification === 'push'}
-                  onChange={() => setNotification('push')}
+                  checked={notificationType === 'push'}
+                  onChange={() => setNotificationType('push')}
                   label="Push"
                 />
                 <RadioButton
-                  checked={notification === 'email'}
-                  onChange={() => setNotification('email')}
+                  checked={notificationType === 'email'}
+                  onChange={() => setNotificationType('email')}
                   label="Email"
                 />
               </div>
             </div>
 
-            {/* Theme Toggle */}
             <div
               className={`rounded-xl p-4 sm:p-6 mb-4 sm:mb-5 border transition-all duration-300 ${
                 theme === 'dark'
@@ -479,7 +483,6 @@ const AnalyticsandTrends: React.FC = () => {
               </div>
             </div>
 
-            {/* Location */}
             <div
               className={`rounded-xl p-4 sm:p-6 border transition-all duration-300 ${
                 theme === 'dark'
@@ -496,12 +499,12 @@ const AnalyticsandTrends: React.FC = () => {
               </h3>
               <div className="flex items-center justify-between gap-4 px-1 sm:px-2 mb-2 sm:mb-3">
                 <RadioButton
-                  checked={location === 'on'}
+                  checked={locationEnabled}
                   onChange={() => toggleLocation('on')}
                   label="On"
                 />
                 <RadioButton
-                  checked={location === 'off'}
+                  checked={!locationEnabled}
                   onChange={() => toggleLocation('off')}
                   label="Off"
                 />
@@ -511,7 +514,7 @@ const AnalyticsandTrends: React.FC = () => {
                   <p className="text-xs text-red-700">{locationError}</p>
                 </div>
               )}
-              {location === 'on' && userLocation && (
+              {locationEnabled && userLocation && (
                 <div className="mt-3">
                   <p
                     className={`text-xs mb-2 ${
@@ -537,7 +540,6 @@ const AnalyticsandTrends: React.FC = () => {
           </div>
         </div>
 
-        {/* Notification popup */}
         {showNotificationTest && (
           <div
             className={`fixed top-4 right-4 w-96 rounded-2xl shadow-2xl p-6 z-50 transition-all duration-300 ${
@@ -552,12 +554,12 @@ const AnalyticsandTrends: React.FC = () => {
                   theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
                 }`}
               >
-                {notification === 'push' ? (
+                {notificationType === 'push' ? (
                   <Bell className="w-5 h-5" />
                 ) : (
                   <Mail className="w-5 h-5" />
                 )}
-                {notification === 'push' ? 'Push Notification' : 'Email'}
+                {notificationType === 'push' ? 'Push Notification' : 'Email'}
               </h3>
               <button
                 onClick={() => setShowNotificationTest(false)}
@@ -573,7 +575,7 @@ const AnalyticsandTrends: React.FC = () => {
               </button>
             </div>
 
-            {notification === 'push' ? (
+            {notificationType === 'push' ? (
               <div className="space-y-4">
                 <div>
                   <label
@@ -670,7 +672,7 @@ const AnalyticsandTrends: React.FC = () => {
               }`}
             >
               <Send className="w-4 h-4" />
-              Send {notification === 'push' ? 'Notification' : 'Email'}
+              Send {notificationType === 'push' ? 'Notification' : 'Email'}
             </button>
 
             {sentNotifications.length > 0 && (
