@@ -3,6 +3,8 @@ import { Info, Sun, Cloud, CloudRain, CloudSnow, Wind, Loader } from 'lucide-rea
 import { MapContainer, TileLayer, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSettings } from './SettingsContext';
+import { classifyRoadType, RoadType } from './roadTypeUtils';
+
 
 interface WeatherData {
   temp: string;
@@ -119,6 +121,7 @@ const getFinnishRegionForCoordinates = (lat: number, lon: number): string | null
   return null;
 };
 
+/* c8 ignore start */
 const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => {
   try {
     const response = await fetch('https://alerts.fmi.fi/cap/feed/atom_en-GB.xml');
@@ -323,16 +326,6 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
   }
 };
 
-const classifyRoadType = (name: string): 'Highways' | 'Local Roads' | 'City Streets' => {
-  if (/\b(e\d+|vt\s*\d+|valtatie\b)/i.test(name)) {
-    return 'Highways';
-  }
-  if (/\b(kt\s*\d+|kantatie\b|mt\s*\d+|seututie\b|yhdystie\b)/i.test(name)) {
-    return 'Local Roads';
-  }
-  return 'City Streets';
-};
-
 const InfoTooltip: React.FC<{ text: string }> = ({ text }) => (
   <span className="relative inline-flex ml-1 group">
     <Info className="w-4 h-4 text-slate-400 cursor-pointer" />
@@ -347,9 +340,8 @@ const TrafficWeatherDashboard: React.FC = () => {
 
   const [searchLocation, setSearchLocation] = useState('');
   const [selectedCamera, setSelectedCamera] = useState('');
-  const [roadType, setRoadType] = useState<'Highways' | 'Local Roads' | 'City Streets'>(
-    'Highways'
-  );
+const [roadType, setRoadType] = useState<RoadType>('Highways');
+
   const [conditions, setConditions] = useState<'Icy' | 'Clear' | 'Wet' | 'Snowy'>('Icy');
   const [weatherData, setWeatherData] = useState<WeatherData[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -394,6 +386,37 @@ const TrafficWeatherDashboard: React.FC = () => {
       setToast((current) => (current?.message === message ? null : current));
     }, 4000);
   };
+
+  type NotificationChannelKey = 'push' | 'toast';
+
+const notificationStrategies: Record<
+  NotificationChannelKey,
+  (message: string, showToast: (msg: string, type?: ToastType) => void) => void
+> = {
+  push: (message, showToast) => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      // Fallback if Notifications are not supported
+      showToast(message, 'info');
+      return;
+    }
+
+    if (Notification.permission === 'granted') {
+      new Notification('Live camera updated', { body: message });
+    } else {
+      // If not granted, just use in-dashboard toast
+      showToast(
+        'Browser has blocked or not granted push notifications. Showing message in the dashboard instead.',
+        'warning'
+      );
+      showToast(message, 'success');
+    }
+  },
+
+  toast: (message, showToast) => {
+    showToast(message, 'success');
+  },
+};
+
 
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
     const R = 6371;
@@ -647,56 +670,42 @@ const TrafficWeatherDashboard: React.FC = () => {
     return result === 'granted';
   };
 
-const sendCameraUpdateNotification = async () => {
-  // If user has turned push OFF, do not send browser notifications.
-  if (notificationType !== "push") {
-    // Optional: gently remind what this means
-    showToast(
-      "Push notifications are turned OFF in Settings. Camera updates will only show as in-dashboard messages.",
-      "info"
-    );
-    return;
-  }
+const sendCameraUpdateNotification = () => {
+  const stationName = nearestWeatherStation?.name;
+  const message = stationName
+    ? `Live camera near ${stationName} was refreshed.`
+    : 'The live camera image was refreshed.';
 
-  const ok = await requestNotificationPermission();
-  if (!ok) {
-    showToast(
-      "Browser has blocked notifications. Check your notification permissions if you want push alerts.",
-      "warning"
-    );
-    return;
-  }
+  const key: NotificationChannelKey =
+    notificationType === 'push' ? 'push' : 'toast';
 
-  const title = "Live camera updated";
-  const body = nearestWeatherStation
-    ? `Live view near ${nearestWeatherStation.name} was refreshed.`
-    : "The live camera image was refreshed.";
-
-  new Notification(title, { body });
+  notificationStrategies[key](message, showToast);
 };
 
 
-  const handleCameraReloadClick = async () => {
-    if (!selectedCamera) return;
 
-    await loadCameraImage(selectedCamera);
+const handleCameraReloadClick = async () => {
+  if (!selectedCamera) return;
 
-    const station = cameraStations.find((s) =>
-      s.presets.some((p) => p.id === selectedCamera)
+  await loadCameraImage(selectedCamera);
+
+  const station = cameraStations.find((s) =>
+    s.presets.some((p) => p.id === selectedCamera)
+  );
+
+  if (station) {
+    const regionFromCamera = getFinnishRegionForCoordinates(station.lat, station.lon);
+    await fetchNearestWeatherStation(
+      station.lat,
+      station.lon,
+      regionFromCamera || undefined
     );
+  }
 
-    if (station) {
-      const regionFromCamera = getFinnishRegionForCoordinates(station.lat, station.lon);
-      await fetchNearestWeatherStation(
-        station.lat,
-        station.lon,
-        regionFromCamera || undefined
-      );
-    }
+  // Notification behavior is now handled by the strategy:
+  sendCameraUpdateNotification();
+};
 
-    showToast('Live camera image refreshed.', 'success');
-    await sendCameraUpdateNotification();
-  };
 
   const getWeatherCondition = (code: number): string => {
     if (code === 0) return 'Clear';

@@ -24,7 +24,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [theme, setTheme] = useState<ThemeMode>('dark');
   const [temperatureUnit, setTemperatureUnit] = useState<TemperatureUnit>('celsius');
   const [notificationType, setNotificationType] = useState<NotificationType>('push');
-  const [locationEnabled, setLocationEnabled] = useState<boolean>(false);
+  const [locationEnabled, setLocationEnabled] = useState<boolean>(true);
 
   return (
     <SettingsContext.Provider
