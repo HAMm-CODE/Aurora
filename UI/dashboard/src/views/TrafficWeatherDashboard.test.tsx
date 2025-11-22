@@ -1,22 +1,20 @@
 // @vitest-environment jsdom
-// TrafficWeatherDashboard.test.tsx
 
 import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TrafficWeatherDashboard from './TrafficWeatherDashboard';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// --- Mock SettingsContext so we don't need the real provider ---
 vi.mock('./SettingsContext', () => ({
   useSettings: () => ({
     theme: 'dark',
     temperatureUnit: 'celsius',
     notificationType: 'push',
-    locationEnabled: true, // so the main layout is shown
+    locationEnabled: true, 
   }),
 }));
 
-// --- Mock react-leaflet (Map doesn't need to actually render) ---
+
 vi.mock('react-leaflet', () => ({
   MapContainer: ({ children }: any) => (
     <div data-testid="map-mock">{children}</div>
@@ -25,7 +23,7 @@ vi.mock('react-leaflet', () => ({
   Circle: () => null,
 }));
 
-// --- Simple Notification mock so sendCameraUpdateNotification doesn't crash ---
+
 beforeAll(() => {
   (global as any).Notification = class {
     static permission = 'granted';
@@ -34,10 +32,8 @@ beforeAll(() => {
   };
 });
 
-// --- Mock fetch for all network calls used in the component ---
 beforeEach(() => {
   (global as any).fetch = vi.fn((url: string) => {
-    // Open-Meteo weather
     if (url.includes('open-meteo.com')) {
       const now = new Date();
       const hours = Array.from({ length: 24 }, (_, i) => {
@@ -63,7 +59,6 @@ beforeEach(() => {
       } as Response);
     }
 
-    // Digitraffic camera stations
     if (url.includes('weathercam/v1/stations')) {
       return Promise.resolve({
         ok: true,
@@ -82,7 +77,6 @@ beforeEach(() => {
       } as Response);
     }
 
-    // Digitraffic weather station list
     if (
       url.includes('weather/v1/stations') &&
       !url.endsWith('/data')
@@ -101,7 +95,6 @@ beforeEach(() => {
       } as Response);
     }
 
-    // Digitraffic weather station data
     if (url.includes('weather/v1/stations') && url.endsWith('/data')) {
       return Promise.resolve({
         ok: true,
@@ -114,7 +107,6 @@ beforeEach(() => {
       } as Response);
     }
 
-    // FMI alerts – minimal empty feed is fine
     if (url.includes('alerts.fmi.fi')) {
       return Promise.resolve({
         ok: true,
@@ -123,7 +115,6 @@ beforeEach(() => {
       } as Response);
     }
 
-    // FMI MEPS point forecast – empty collection is fine
     if (url.includes('opendata.fmi.fi')) {
       return Promise.resolve({
         ok: true,
@@ -132,7 +123,6 @@ beforeEach(() => {
       } as Response);
     }
 
-    // Fallback
     return Promise.resolve({
       ok: true,
       json: async () => ({}),
@@ -149,12 +139,10 @@ describe('TrafficWeatherDashboard', () => {
   it('renders the main sections without crashing', async () => {
     render(<TrafficWeatherDashboard />);
 
-    // Page title
     expect(
       screen.getByText(/Smart Road Weather & Traffic Pred Dashboard/i),
     ).toBeInTheDocument();
 
-    // Wait for the two big sections to be present
     await waitFor(() => {
       expect(
         screen.getByText(/Live Traffic & Road Conditions/i),

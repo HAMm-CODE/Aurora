@@ -5,7 +5,6 @@ import { renderHook, act } from '@testing-library/react';
 import { SettingsProvider, useSettings } from './SettingsContext';
 
 describe('SettingsContext', () => {
-  // Helper wrapper
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <SettingsProvider>{children}</SettingsProvider>
   );
@@ -64,7 +63,6 @@ describe('SettingsContext', () => {
   });
 
   it('throws error when useSettings is used outside provider', () => {
-    // renderHook without wrapper
     expect(() => renderHook(() => useSettings())).toThrow(
       'useSettings must be used inside SettingsProvider'
     );

@@ -30,6 +30,11 @@ AURORA is a modern web application built with **React, TypeScript, and Vite** th
 3.  Run `npm run dev`.
 4.  The frontend will be available at `http://localhost:5173` and will proxy API requests to the backend.
 
+# Check Testing Score
+1.  Navigate to the `/UI/dashboard` directory.
+2.  Run `npm test` 
+3. You will now see the test summary
+
 ### Using Docker (Recommended)
 
 Build image with docker using dockerfile: \
