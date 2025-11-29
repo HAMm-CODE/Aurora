@@ -36,9 +36,7 @@ public class AnalyticsService {
                 weatherData.getWeatherStations().forEach(station -> {
                     if (station.getSensors() != null) {
                         station.getSensors().stream()
-                                .filter(sensor -> "FRICTION".equals(sensor.getSensorType())
-                                        || (sensor.getSensorType() != null
-                                                && sensor.getSensorType().startsWith("KITKA")))
+                                .filter(this::isFrictionSensor)
                                 .filter(sensor -> sensor.getValue() != null && sensor.getTimeStamp() != null)
                                 .forEach(sensor -> {
                                     try {
@@ -169,8 +167,7 @@ public class AnalyticsService {
         }
 
         List<FrictionPoint> frictionPoints = stationData.getSensors().stream()
-                .filter(sensor -> "FRICTION".equals(sensor.getSensorType())
-                        || (sensor.getSensorType() != null && sensor.getSensorType().startsWith("KITKA")))
+                .filter(this::isFrictionSensor)
                 .filter(sensor -> sensor.getValue() != null && sensor.getTimeStamp() != null)
                 .map(sensor -> {
                     Instant time = Instant.parse(sensor.getTimeStamp()); // Parse ISO8601
@@ -185,6 +182,21 @@ public class AnalyticsService {
                 .collect(Collectors.toList());
 
         return frictionPoints;
+    }
+
+    /**
+     * Helper method to check if a sensor is a friction sensor.
+     * Handles various naming patterns used by Digitraffic:
+     * - "FRICTION"
+     * - "KITKA" (Finnish for friction)
+     * - "KITKAKERROIN"
+     * Checks both sensorType and sensorId fields
+     */
+    private boolean isFrictionSensor(DigitrafficWeatherStationsResponse.WeatherStationData.StationSensorData sensor) {
+        String type = sensor.getSensorType();
+        String id = sensor.getSensorId();
+        return (type != null && (type.contains("FRICTION") || type.contains("KITKA")))
+                || (id != null && (id.contains("FRICTION") || id.contains("KITKA")));
     }
 
     private DigitrafficWeatherStationsResponse.WeatherStationData fetchStationData(String stationId) {
