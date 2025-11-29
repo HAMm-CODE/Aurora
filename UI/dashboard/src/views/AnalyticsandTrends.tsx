@@ -6,36 +6,17 @@ import {
   YAxis,
   CartesianGrid,
   ResponsiveContainer,
-  Tooltip,
+  Tooltip
 } from 'recharts';
 import { useSettings } from './SettingsContext';
-
-interface FrictionPoint {
-  timeLabel: string;
-  frictionFrom?: number;
-  frictionTo?: number;
-}
-
-interface TrafficPoint {
-  timeLabel: string;
-  volumeFrom?: number;
-  volumeTo?: number;
-}
-
-interface ForecastHour {
-  time: string;
-  tempC: number;
-  precipMm: number;
-}
-
-interface RouteLocation {
-  id: string;
-  label: string;
-  lat: number;
-  lon: number;
-}
-
-type DepartureChoice = 'now' | 'plus1' | 'plus2';
+import {
+  FrictionPoint, 
+  TrafficPoint, 
+  ForecastHour, 
+  RouteLocation,
+  DepartureChoice
+} from '../types/AnalyticsAndTrends'
+import { useAnalyticsState } from '../redux/storeHooks';
 
 const estimateFriction = (tempC: number, precipMm: number): number => {
   if (tempC <= -10) return 4.1; 
@@ -101,19 +82,19 @@ const fetchForecastSeries = async (lat: number, lon: number): Promise<ForecastHo
 const AnalyticsandTrends: React.FC = () => {
   const { theme, temperatureUnit, locationEnabled } = useSettings();
 
-  const [routeLocations, setRouteLocations] = useState<RouteLocation[]>([]);
+  const [routeLocations, setRouteLocations] = useAnalyticsState('routeLocations')
   const [locationsLoading, setLocationsLoading] = useState(false);
-  const [locationsError, setLocationsError] = useState<string | null>(null);
+  const [locationsError, setLocationsError] = useAnalyticsState('locationsError')
 
-  const [fromLocationId, setFromLocationId] = useState<string>('');
-  const [toLocationId, setToLocationId] = useState<string>('');
+  const [fromLocationId, setFromLocationId] = useAnalyticsState('fromLocationId')
+  const [toLocationId, setToLocationId] = useAnalyticsState('toLocationId')
 
-  const [frictionData, setFrictionData] = useState<FrictionPoint[]>([]);
-  const [trafficData, setTrafficData] = useState<TrafficPoint[]>([]);
+  const [frictionData, setFrictionData] = useAnalyticsState('frictionData')
+  const [trafficData, setTrafficData] = useAnalyticsState('trafficData')
   const [chartsLoading, setChartsLoading] = useState(false);
-  const [chartsError, setChartsError] = useState<string | null>(null);
+  const [chartsError, setChartsError] = useAnalyticsState('chartsError')
 
-  const [departureChoice, setDepartureChoice] = useState<DepartureChoice>('now');
+  const [departureChoice, setDepartureChoice] = useAnalyticsState('departureChoice')
 
   const temperatureLabelUnit = temperatureUnit === 'celsius' ? '°C' : '°F';
 
