@@ -8,37 +8,13 @@ import "leaflet/dist/leaflet.css";
 import useAxios from '../hooks/useAxios';
 import CircularProgress from '@mui/material/CircularProgress';
 import { useSettings } from './SettingsContext';
+import { MapData, WeatherData, SummaryData } from '../types/Home'
+import { useHomeState } from '../redux/storeHooks';
 
 const marks = [...Array(25).keys()].map((i) => ({
   value: i,
   label: i % 2 === 0 ? i.toString() : ""
 }));
-
-interface MapData {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  roadCondition: string;
-}
-
-interface WeatherData {
-  region: string
-  weatherIcon: string
-  temperature: number
-  windSpeed: number
-  precipitation: number
-}
-
-interface SummaryData {
-  temperature: number,
-  roadSurfaceFriction: number,
-  trafficCongestionLevel: string,
-  alerts: [
-    string
-  ]
-}
-
 
 const themeClass = {
   dark: {
@@ -64,32 +40,64 @@ const HomeView: React.FC = () => {
 
   const { theme, temperatureUnit, locationEnabled } = useSettings();
 
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [hour, setHour] = useHomeState('hour')
+  const [location, setLocation] = useHomeState('location')
 
-  const [hour, setHour] = useState(12);
+  const [mapData, setMapData] = useHomeState('mapData')
+  const [mapError, setMapError] = useHomeState('mapError')
+  const [weatherData, setWeatherData] = useHomeState('weatherData')
+  const [weatherError, setWeatherError] = useHomeState('weatherError')
+  const [summaryData, setSummaryData] = useHomeState('summaryData')
+  const [summaryError, setSummaryError] = useHomeState('summaryError')
+  
+
   const {
-    data: mapData,
+    data: mData,
     loading: mapLoading,
-    error: mapError
+    error: mError
   } = useAxios<MapData[]>({
     url: "dashboard/map"
   })
 
   const {
-    data: weatherData,
+    data: wData,
     loading: weatherLoading,
-    error: weatherError
+    error: wError
   } = useAxios<WeatherData[]>({
     url: "dashboard/weather"
   })
 
   const {
-    data: summaryData,
+    data: sData,
     loading: summaryLoading,
-    error: summaryError
+    error: sError
   } = useAxios<SummaryData>({
     url: "dashboard/summary"
   })
+
+  useEffect(() => {
+      if (mData) setMapData(mData);
+    }, [mData]);
+  
+    useEffect(() => {
+      if (mError) setMapError(mError);
+    }, [mError]);
+  
+    useEffect(() => {
+      if (wData) setWeatherData(wData);
+    }, [wData]);
+  
+    useEffect(() => {
+      if (wError) setWeatherError(wError);
+    }, [wError]);
+
+    useEffect(() => {
+      if (sData) setSummaryData(sData);
+    }, [sData]);
+  
+    useEffect(() => {
+      if (sError) setSummaryError(sError);
+    }, [sError]);
 
   
   useEffect(() => {
