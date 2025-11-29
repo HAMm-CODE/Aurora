@@ -9,11 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 // Digitraffic client
-@FeignClient(
-    name = "digitraffic", 
-    url = "https://tie.digitraffic.fi/api",
-    configuration = DigitrafficFeignConfig.class 
-)
+@FeignClient(name = "digitraffic", url = "https://tie.digitraffic.fi/api", configuration = DigitrafficFeignConfig.class)
 public interface DigitrafficFeignClient {
     @GetMapping("/v1/weather-stations")
     List<WeatherStation> getStations();
@@ -30,8 +26,12 @@ public interface DigitrafficFeignClient {
     @GetMapping("/weather/v1/stations/data")
     DigitrafficWeatherStationsResponse getAllWeatherStations();
 
+    @GetMapping("/weather/v1/stations/{stationId}/data")
+    DigitrafficWeatherStationsResponse.WeatherStationData getStationData(@PathVariable("stationId") String stationId);
+
     @GetMapping("/weather/v1/forecast-sections-simple/forecasts")
-    DigitrafficRoadForecastResponse getRoadSectionForecast(@RequestParam Double xMin, @RequestParam Double yMin, @RequestParam Double xMax, @RequestParam Double yMax);
+    DigitrafficRoadForecastResponse getRoadSectionForecast(@RequestParam Double xMin, @RequestParam Double yMin,
+            @RequestParam Double xMax, @RequestParam Double yMax);
 
     @GetMapping("/tms/v1/stations/data")
     DigitrafficTrafficFlowResponse getAllTrafficStations();
