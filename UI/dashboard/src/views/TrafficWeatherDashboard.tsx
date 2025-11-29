@@ -2,12 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { Info, Sun, Cloud, CloudRain, CloudSnow, Wind, Loader } from 'lucide-react';
 import { MapContainer, TileLayer, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
+import { useSettings } from './SettingsContext';
+import { classifyRoadType, RoadType } from './roadTypeUtils';
+
 
 interface WeatherData {
   temp: string;
   time: string;
   condition: string;
   icon: string;
+  tempValue?: number;
 }
 
 interface Alert {
@@ -53,6 +57,8 @@ interface FmiPointData {
   phenomenonCode?: string;
   timestamp?: string;
 }
+
+type ToastType = 'info' | 'success' | 'warning';
 
 const getFinnishRegionForCoordinates = (lat: number, lon: number): string | null => {
   if (lat >= 59.75 && lat <= 60.70 && lon >= 23.00 && lon <= 26.30) {
@@ -115,6 +121,7 @@ const getFinnishRegionForCoordinates = (lat: number, lon: number): string | null
   return null;
 };
 
+/* c8 ignore start */
 const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => {
   try {
     const response = await fetch('https://alerts.fmi.fi/cap/feed/atom_en-GB.xml');
@@ -159,7 +166,8 @@ const fetchFmiAlertsForRegion = async (regionName: string): Promise<Alert[]> => 
       const severityText = chosenInfo.getElementsByTagName('severity')[0]?.textContent?.trim() || '';
       const eventText = chosenInfo.getElementsByTagName('event')[0]?.textContent?.trim() || '';
       const headlineText = chosenInfo.getElementsByTagName('headline')[0]?.textContent?.trim() || '';
-      const descriptionText = chosenInfo.getElementsByTagName('description')[0]?.textContent?.trim() || '';
+      const descriptionText =
+        chosenInfo.getElementsByTagName('description')[0]?.textContent?.trim() || '';
 
       let eventCode: string | undefined;
       const parameterNodes = chosenInfo.getElementsByTagName('parameter');
@@ -277,8 +285,7 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
         el.getElementsByTagName('BsWfs:ParameterValue')[0] ||
         el.getElementsByTagName('ParameterValue')[0];
       const timeNode =
-        el.getElementsByTagName('BsWfs:Time')[0] ||
-        el.getElementsByTagName('Time')[0];
+        el.getElementsByTagName('BsWfs:Time')[0] || el.getElementsByTagName('Time')[0];
 
       const paramName = nameNode?.textContent || '';
       const paramValue = valueNode?.textContent || '';
@@ -319,37 +326,97 @@ const fetchFmiPointForecast = async (lat: number, lon: number): Promise<FmiPoint
   }
 };
 
-const classifyRoadType = (name: string): 'Highways' | 'Local Roads' | 'City Streets' => {
-  if (/\b(e\d+|vt\s*\d+|valtatie\b)/i.test(name)) {
-    return 'Highways';
-  }
-  if (/\b(kt\s*\d+|kantatie\b|mt\s*\d+|seututie\b|yhdystie\b)/i.test(name)) {
-    return 'Local Roads';
-  }
-  return 'City Streets';
-};
+const InfoTooltip: React.FC<{ text: string }> = ({ text }) => (
+  <span className="relative inline-flex ml-1 group">
+    <Info className="w-4 h-4 text-slate-400 cursor-pointer" />
+    <span className="pointer-events-none absolute z-30 top-6 right-0 w-64 rounded-lg bg-slate-900/95 border border-slate-700 px-3 py-2 text-[11px] leading-relaxed text-slate-100 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg">
+      {text}
+    </span>
+  </span>
+);
 
 const TrafficWeatherDashboard: React.FC = () => {
+  const { theme, temperatureUnit, notificationType, locationEnabled } = useSettings();
+
   const [searchLocation, setSearchLocation] = useState('');
   const [selectedCamera, setSelectedCamera] = useState('');
-  const [roadType, setRoadType] = useState<'Highways' | 'Local Roads' | 'City Streets'>('Highways');
+const [roadType, setRoadType] = useState<RoadType>('Highways');
+
   const [conditions, setConditions] = useState<'Icy' | 'Clear' | 'Wet' | 'Snowy'>('Icy');
   const [weatherData, setWeatherData] = useState<WeatherData[]>([]);
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [currentTemp, setCurrentTemp] = useState('');
+  const [currentTempC, setCurrentTempC] = useState<number | null>(null);
+
   const [cameraStations, setCameraStations] = useState<CameraStation[]>([]);
   const [cameraPresets, setCameraPresets] = useState<CameraPreset[]>([]);
   const [currentCameraImage, setCurrentCameraImage] = useState('');
   const [cameraLoading, setCameraLoading] = useState(false);
   const [lastImageUpdate, setLastImageUpdate] = useState<Date | null>(null);
-  const [selectedCameraLocation, setSelectedCameraLocation] = useState<{ lat: number; lon: number } | null>(null);
-  const [nearestWeatherStation, setNearestWeatherStation] = useState<RoadWeatherStation | null>(null);
+  const [selectedCameraLocation, setSelectedCameraLocation] = useState<{
+    lat: number;
+    lon: number;
+  } | null>(null);
+  const [nearestWeatherStation, setNearestWeatherStation] =
+    useState<RoadWeatherStation | null>(null);
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [fmiPointData, setFmiPointData] = useState<FmiPointData | null>(null);
   const [selectedAlertType, setSelectedAlertType] = useState<string>('all');
-  const [cameraSearchTerm, setCameraSearchTerm] = useState('');
+  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
+  const [lastDetectedCondition, setLastDetectedCondition] = useState<
+    'Icy' | 'Snowy' | 'Wet' | 'Clear' | null
+  >(null);
+  const [cameraSort, setCameraSort] = useState<'name' | 'id'>('name');
+
+  const unitSymbol = temperatureUnit === 'celsius' ? '°C' : '°F';
+
+  const formatTemp = (tempC?: number | null): string => {
+    if (tempC === undefined || tempC === null || isNaN(tempC)) return '-';
+    if (temperatureUnit === 'celsius') return `${Math.round(tempC)}°C`;
+    return `${Math.round((tempC * 9) / 5 + 32)}°F`;
+  };
+
+  const convertTempNumber = (tempC: number): number =>
+    temperatureUnit === 'celsius' ? tempC : (tempC * 9) / 5 + 32;
+
+  const showToast = (message: string, type: ToastType = 'info') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast((current) => (current?.message === message ? null : current));
+    }, 4000);
+  };
+
+  type NotificationChannelKey = 'push' | 'toast';
+
+const notificationStrategies: Record<
+  NotificationChannelKey,
+  (message: string, showToast: (msg: string, type?: ToastType) => void) => void
+> = {
+  push: (message, showToast) => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      // Fallback if Notifications are not supported
+      showToast(message, 'info');
+      return;
+    }
+
+    if (Notification.permission === 'granted') {
+      new Notification('Live camera updated', { body: message });
+    } else {
+      // If not granted, just use in-dashboard toast
+      showToast(
+        'Browser has blocked or not granted push notifications. Showing message in the dashboard instead.',
+        'warning'
+      );
+      showToast(message, 'success');
+    }
+  },
+
+  toast: (message, showToast) => {
+    showToast(message, 'success');
+  },
+};
+
 
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
     const R = 6371;
@@ -358,19 +425,14 @@ const TrafficWeatherDashboard: React.FC = () => {
     const a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
   };
 
-  // NOTE: accepts regionName from camera and uses it for alerts/region
-  const fetchNearestWeatherStation = async (
-    lat: number,
-    lon: number,
-    regionName?: string
-  ) => {
+  const fetchNearestWeatherStation = async (lat: number, lon: number, regionName?: string) => {
     try {
       const stationsResponse = await fetch('https://tie.digitraffic.fi/api/weather/v1/stations', {
         headers: {
@@ -439,7 +501,6 @@ const TrafficWeatherDashboard: React.FC = () => {
 
           setNearestWeatherStation(stationWithWeather);
 
-          // Use region from camera if provided, otherwise fallback to station coords
           const region =
             regionName ||
             getFinnishRegionForCoordinates(stationWithWeather.lat, stationWithWeather.lon);
@@ -450,11 +511,19 @@ const TrafficWeatherDashboard: React.FC = () => {
             const fmiAlerts = await fetchFmiAlertsForRegion(region);
             setAlerts(fmiAlerts);
             setSelectedAlertType('all');
+            showToast(
+              `Updated FMI alerts for ${region} (${fmiAlerts.length} active warning${fmiAlerts.length === 1 ? '' : 's'
+              }).`,
+              'info'
+            );
           } else {
             setAlerts([]);
           }
 
-          const pointData = await fetchFmiPointForecast(stationWithWeather.lat, stationWithWeather.lon);
+          const pointData = await fetchFmiPointForecast(
+            stationWithWeather.lat,
+            stationWithWeather.lon
+          );
           setFmiPointData(pointData);
         }
       }
@@ -479,7 +548,10 @@ const TrafficWeatherDashboard: React.FC = () => {
       const data = await response.json();
 
       const stations: CameraStation[] = data.features
-        .filter((feature: any) => feature.properties.presets && feature.properties.presets.length > 0)
+        .filter(
+          (feature: any) =>
+            feature.properties.presets && feature.properties.presets.length > 0
+        )
         .map((feature: any) => ({
           id: String(feature.id),
           name: feature.properties.name || feature.properties.names?.fi || 'Unknown',
@@ -546,7 +618,7 @@ const TrafficWeatherDashboard: React.FC = () => {
 
       const data = await response.json();
 
-      setCurrentTemp(`${Math.round(data.current.temperature_2m)}°C`);
+      setCurrentTempC(data.current.temperature_2m);
 
       const currentHour = new Date().getHours();
       const forecastData: WeatherData[] = [];
@@ -554,12 +626,13 @@ const TrafficWeatherDashboard: React.FC = () => {
       for (let i = 0; i < 4; i++) {
         const hourIndex = currentHour + i;
         if (hourIndex < data.hourly.temperature_2m.length) {
-          const temp = Math.round(data.hourly.temperature_2m[hourIndex]);
+          const tempC = Math.round(data.hourly.temperature_2m[hourIndex]);
           const weatherCode = data.hourly.weather_code[hourIndex];
           const time = new Date(data.hourly.time[hourIndex]);
 
           forecastData.push({
-            temp: `${temp}°C`,
+            temp: `${tempC}°C`,
+            tempValue: tempC,
             time: time.toLocaleTimeString('en-US', {
               hour: '2-digit',
               minute: '2-digit',
@@ -576,15 +649,63 @@ const TrafficWeatherDashboard: React.FC = () => {
       setError('Unable to fetch weather data');
       console.error(err);
       setWeatherData([
-        { temp: '18°C', time: '12:00', condition: 'Clear', icon: 'sun' },
-        { temp: '18°C', time: '13:00', condition: 'Clear', icon: 'sun' },
-        { temp: '19°C', time: '14:00', condition: 'Clear', icon: 'sun' },
-        { temp: '19°C', time: '15:00', condition: 'Clear', icon: 'sun' },
+        { temp: '18°C', time: '12:00', condition: 'Clear', icon: 'sun', tempValue: 18 },
+        { temp: '18°C', time: '13:00', condition: 'Clear', icon: 'sun', tempValue: 18 },
+        { temp: '19°C', time: '14:00', condition: 'Clear', icon: 'sun', tempValue: 19 },
+        { temp: '19°C', time: '15:00', condition: 'Clear', icon: 'sun', tempValue: 19 },
       ]);
     } finally {
       setLoading(false);
     }
   };
+
+  const requestNotificationPermission = async (): Promise<boolean> => {
+    if (typeof window === 'undefined') return false;
+    if (!('Notification' in window)) return false;
+
+    if (Notification.permission === 'granted') return true;
+    if (Notification.permission === 'denied') return false;
+
+    const result = await Notification.requestPermission();
+    return result === 'granted';
+  };
+
+const sendCameraUpdateNotification = () => {
+  const stationName = nearestWeatherStation?.name;
+  const message = stationName
+    ? `Live camera near ${stationName} was refreshed.`
+    : 'The live camera image was refreshed.';
+
+  const key: NotificationChannelKey =
+    notificationType === 'push' ? 'push' : 'toast';
+
+  notificationStrategies[key](message, showToast);
+};
+
+
+
+const handleCameraReloadClick = async () => {
+  if (!selectedCamera) return;
+
+  await loadCameraImage(selectedCamera);
+
+  const station = cameraStations.find((s) =>
+    s.presets.some((p) => p.id === selectedCamera)
+  );
+
+  if (station) {
+    const regionFromCamera = getFinnishRegionForCoordinates(station.lat, station.lon);
+    await fetchNearestWeatherStation(
+      station.lat,
+      station.lon,
+      regionFromCamera || undefined
+    );
+  }
+
+  // Notification behavior is now handled by the strategy:
+  sendCameraUpdateNotification();
+};
+
 
   const getWeatherCondition = (code: number): string => {
     if (code === 0) return 'Clear';
@@ -623,6 +744,10 @@ const TrafficWeatherDashboard: React.FC = () => {
 
   const handleLocationSearch = () => {
     fetchWeatherData(searchLocation);
+    showToast(
+      `Location search applied. Cameras and alerts are filtered using "${searchLocation || 'N/A'}".`,
+      'info'
+    );
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -695,9 +820,8 @@ const TrafficWeatherDashboard: React.FC = () => {
 
   const getFilteredCameraPresets = (): CameraPreset[] => {
     const locTerm = searchLocation.trim().toLowerCase();
-    const camTerm = cameraSearchTerm.trim().toLowerCase();
 
-    return cameraPresets.filter((preset) => {
+    const filtered = cameraPresets.filter((preset) => {
       const text = preset.presentationName.toLowerCase();
 
       const station = cameraStations.find((s) => s.id === preset.stationId);
@@ -705,20 +829,31 @@ const TrafficWeatherDashboard: React.FC = () => {
 
       const matchesRoadType = stationType === roadType;
       const matchesLocation = locTerm === '' ? true : text.includes(locTerm);
-      const matchesCameraSearch = camTerm === '' ? true : text.includes(camTerm);
 
-      return matchesRoadType && matchesLocation && matchesCameraSearch;
+      return matchesRoadType && matchesLocation;
     });
+
+    const sorted = [...filtered].sort((a, b) => {
+      if (cameraSort === 'name') {
+        return a.presentationName.localeCompare(b.presentationName);
+      }
+      return a.id.localeCompare(b.id);
+    });
+
+    return sorted;
   };
 
   const filteredCameraPresets = getFilteredCameraPresets();
   const detectedCondition = getDetectedCondition();
+  const noCamerasMatchFilters =
+    cameraPresets.length > 0 && filteredCameraPresets.length === 0;
 
   useEffect(() => {
     fetchWeatherData(searchLocation);
     fetchCameraStations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   useEffect(() => {
     if (selectedCamera && cameraStations.length > 0) {
@@ -731,16 +866,10 @@ const TrafficWeatherDashboard: React.FC = () => {
       if (station) {
         setSelectedCameraLocation({ lat: station.lat, lon: station.lon });
 
-        // Region based on camera location
         const regionFromCamera = getFinnishRegionForCoordinates(station.lat, station.lon);
         setSelectedRegion(regionFromCamera || null);
 
-        // Pass region into weather/alert fetch
-        fetchNearestWeatherStation(
-          station.lat,
-          station.lon,
-          regionFromCamera || undefined
-        );
+        fetchNearestWeatherStation(station.lat, station.lon, regionFromCamera || undefined);
       }
 
       const interval = setInterval(() => {
@@ -755,6 +884,7 @@ const TrafficWeatherDashboard: React.FC = () => {
       setAlerts([]);
       setFmiPointData(null);
       setSelectedAlertType('all');
+      setCurrentCameraImage('');
     }
   }, [selectedCamera, cameraStations]);
 
@@ -765,11 +895,36 @@ const TrafficWeatherDashboard: React.FC = () => {
       if (selectedCamera !== '') {
         setSelectedCamera('');
       }
+      if (cameraPresets.length > 0) {
+        showToast(
+          'No cameras match the current filters. Try another road type or clear the search fields.',
+          'warning'
+        );
+      }
     } else if (!filtered.some((p) => p.id === selectedCamera)) {
       setSelectedCamera(filtered[0].id);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchLocation, cameraSearchTerm, cameraPresets, roadType]);
+  }, [searchLocation, cameraPresets, roadType, cameraSort]);
+
+  useEffect(() => {
+    if (!detectedCondition) return;
+
+    setLastDetectedCondition((prev) => {
+      if (prev !== detectedCondition) {
+        if (prev) {
+          showToast(
+            `Detected road condition near ${nearestWeatherStation?.name || 'the selected camera'
+            } updated: ${detectedCondition}.`,
+            'info'
+          );
+        }
+        return detectedCondition;
+      }
+      return prev;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detectedCondition]);
 
   const alertTypeOptions = Array.from(
     new Map(
@@ -795,19 +950,48 @@ const TrafficWeatherDashboard: React.FC = () => {
     alertsFilteredByTypeAndCondition.length > 0
       ? alertsFilteredByTypeAndCondition
       : alertsFilteredByType.length > 0
-      ? alertsFilteredByType
-      : alerts;
+        ? alertsFilteredByType
+        : alerts;
+
+  const defaultAlert: Alert = {
+    color: 'green',
+    severity: 'info',
+    eventName: 'No active FMI warnings',
+    text:
+      'There are currently no active FMI weather warnings for this region. Normal caution is still advised while driving.',
+  };
+
+  const displayAlerts =
+    alertsToShow.length > 0 ? alertsToShow : [defaultAlert];
+
+  const baselineTempLabel =
+    currentTempC !== null ? formatTemp(currentTempC) : '';
 
   return (
-     <div className="min-h-screen w-full bg-gray-400 from-slate-950 via-slate-900 to-slate-950 px-4 py-6 sm:px-6 lg:px-10">
-    <div className="w-full space-y-6">
-   {/* <div className="min-h-screen w-full bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 px-4 py-6 sm:px-6 lg:px-10">
-    <div className="max-w-7xl mx-auto space-y-6"> */}
-      
+    <div
+      className={`min-h-screen w-full px-4 py-6 sm:px-6 lg:px-10 ${theme === 'dark'
+          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
+          : 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300'
+        }`}
+    >
+      {toast && (
+        <div
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border shadow-lg text-sm ${toast.type === 'success'
+              ? 'bg-emerald-600/90 border-emerald-400 text-white'
+              : toast.type === 'warning'
+                ? 'bg-amber-500/90 border-amber-300 text-slate-950'
+                : 'bg-slate-800/95 border-slate-600 text-slate-50'
+            }`}
+        >
+          {toast.message}
+        </div>
+      )}
+
+      <div className="w-full space-y-6">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-50 tracking-tight">
-              Smart Road Weather & Traffic
+            <h1 className="text-4xl text-slate-400 mt-1">
+              Smart Road Weather & Traffic Pred Dashboard
             </h1>
             <p className="text-sm text-slate-400 mt-1">
               Live road cameras, road weather, and official FMI warnings for Finnish regions.
@@ -824,565 +1008,680 @@ const TrafficWeatherDashboard: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-       
-          <div className="bg-slate-900/70 border border-slate-800 rounded-2xl shadow-xl backdrop-blur-sm p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-slate-50 flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 rounded-full bg-sky-500/10 items-center justify-center">
-                  <Wind className="h-4 w-4 text-sky-400" />
-                </span>
-                Live Traffic & Road Conditions
-              </h2>
-              {currentTemp && (
-                <span className="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                  Tampere baseline: <span className="font-semibold">{currentTemp}</span>
-                </span>
-              )}
-            </div>
-
-       
-            <div className="mb-4">
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Search location (e.g. Tampere, Helsinki)..."
-                  value={searchLocation}
-                  onChange={(e) => setSearchLocation(e.target.value)}
-                  onKeyPress={handleKeyPress}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
-                />
-              </div>
-            </div>
-
-     
-            <div className="mb-4 border border-slate-800 rounded-2xl p-4 bg-slate-900/70">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-slate-100">Live Camera</h3>
-                {roadType && (
-                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                    {roadType}
+        {!locationEnabled ? (
+          <div className="mt-6 max-w-3xl mx-auto border border-slate-700 rounded-2xl bg-slate-900/80 p-8 text-center">
+            <h2 className="text-xl font-semibold text-slate-50 mb-3">
+              Location is turned off
+            </h2>
+            <p className="text-sm text-slate-300 mb-4">
+              To use the Smart Road Weather & Traffic dashboard with live camera context
+              and region-based warnings, turn{' '}
+              <span className="font-semibold">Location</span> ON in the{' '}
+              <span className="font-semibold">Settings and Personalization</span> panel.
+            </p>
+            <p className="text-xs text-slate-500">
+              Once enabled, this view will automatically update to show road-weather
+              information and alerts based on your chosen camera area and FMI data.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl shadow-xl backdrop-blur-sm p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-slate-50 flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 rounded-full bg-sky-500/10 items-center justify-center">
+                    <Wind className="h-4 w-4 text-sky-400" />
+                  </span>
+                  Live Traffic & Road Conditions
+                  <InfoTooltip text="Search by location, pick a road type and set the expected road condition. The live camera list and warnings adapt to your choices so you can focus on one area at a time." />
+                </h2>
+                {baselineTempLabel && (
+                  <span className="text-xs px-3 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                    Tampere baseline:{' '}
+                    <span className="font-semibold">
+                      {baselineTempLabel}
+                    </span>
                   </span>
                 )}
               </div>
-              <div className="bg-black rounded-xl overflow-hidden relative border border-slate-800">
-                {cameraLoading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 z-10 backdrop-blur-sm">
-                    <Loader className="w-7 h-7 animate-spin text-slate-100" />
-                  </div>
-                )}
-                {currentCameraImage ? (
-                  <img
-                    src={currentCameraImage}
-                    alt="Live camera feed"
-                    className="w-full h-auto max-h-[260px] object-cover"
-                    onError={(e) => {
-                      console.error('Image load error');
-                      e.currentTarget.src =
-                        "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect width='400' height='250' fill='%23000'/%3E%3Ctext x='200' y='125' text-anchor='middle' fill='%23777' font-size='14'%3ECamera Unavailable%3C/text%3E%3C/svg%3E";
-                    }}
+
+              <div className="mb-4">
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Search location (e.g. Tampere, Helsinki)..."
+                    value={searchLocation}
+                    onChange={(e) => setSearchLocation(e.target.value)}
+                    onKeyPress={handleKeyPress}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500 transition"
                   />
+                  <span className="absolute right-3 top-2.5 text-[11px] text-slate-500">
+                    Press Enter to apply
+                  </span>
+                </div>
+              </div>
+
+              <div className="mb-4 border border-slate-800 rounded-2xl p-4 bg-slate-900/70">
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center gap-1">
+                    <h3 className="text-sm font-medium text-slate-100 flex items-center gap-1">
+                      Live Camera
+                      <InfoTooltip text="The live image only appears when a camera is available for your selected road type and filters. If no image is shown, try changing road type or clearing the search fields." />
+                    </h3>
+                  </div>
+                  <div className="flex items-center gap-2">
+  {roadType && (
+    <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+      {roadType}
+    </span>
+  )}
+
+  {/* Notification mode badge */}
+  <span
+    className={
+      "text-[10px] px-2 py-0.5 rounded-full border " +
+      (notificationType === "push"
+        ? "bg-emerald-500/10 border-emerald-400 text-emerald-300"
+        : "bg-slate-800 border-slate-600 text-slate-300")
+    }
+  >
+    {notificationType === "push" ? "Push: ON" : "Push: OFF"}
+  </span>
+
+  <button
+    type="button"
+    onClick={handleCameraReloadClick}
+    className="text-[11px] px-3 py-1 rounded-full bg-slate-800 border border-slate-600 
+       text-slate-100 hover:bg-slate-700 hover:border-sky-500 
+       flex items-center gap-1 transition"
+    disabled={!selectedCamera || cameraLoading}
+  >
+    {cameraLoading && (
+      <Loader className="w-3 h-3 animate-spin text-slate-200" />
+    )}
+    <span>Reload</span>
+  </button>
+</div>
+
+                </div>
+
+                <div className="bg-black rounded-xl overflow-hidden relative border border-slate-800">
+                  {cameraLoading && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-950/70 z-10 backdrop-blur-sm">
+                      <Loader className="w-7 h-7 animate-spin text-slate-100" />
+                    </div>
+                  )}
+                  {currentCameraImage ? (
+                    <img
+                      src={currentCameraImage}
+                      alt="Live camera feed"
+                      className="w-full h-auto max-h-[260px] object-cover"
+                      onError={(e) => {
+                        console.error('Image load error');
+                        e.currentTarget.src =
+                          "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='250'%3E%3Crect width='400' height='250' fill='%23000'/%3E%3Ctext x='200' y='125' text-anchor='middle' fill='%23777' font-size='14'%3ECamera Unavailable%3C/text%3E%3C/svg%3E";
+                      }}
+                    />
+                  ) : (
+                    <div className="w-full h-[220px] flex items-center justify-center text-slate-500 text-xs px-4 text-center">
+                      {noCamerasMatchFilters
+                        ? 'No cameras match the current road type and search filters. Try another road type or clear the filters.'
+                        : 'Select a camera from the list to view the live feed.'}
+                    </div>
+                  )}
+                </div>
+                {lastImageUpdate && (
+                  <p className="text-[11px] text-slate-400 text-center mt-2">
+                    Last updated:{' '}
+                    <span className="font-mono">
+                      {lastImageUpdate.toLocaleDateString()}{' '}
+                      {lastImageUpdate.toLocaleTimeString()}
+                    </span>
+                  </p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/70">
+                  <h4 className="font-semibold mb-4 text-center text-slate-100 text-xl">
+                    Location details
+                  </h4>
+
+                  <p className="text-lg text-slate-300 text-center leading-relaxed">
+                    {nearestWeatherStation ? (
+                      <>
+                        <span className="font-bold text-slate-50 text-xl">
+                          {nearestWeatherStation.name}
+                        </span>
+
+                        {selectedRegion && (
+                          <>
+                            <br />
+                            Region:{' '}
+                            <span className="font-semibold text-slate-100 text-lg">
+                              {selectedRegion}
+                            </span>
+                          </>
+                        )}
+
+                        {nearestWeatherStation.roadTemperature !== undefined && (
+                          <>
+                            <br />
+                            Road:{' '}
+                            <span className="font-semibold text-slate-100 text-lg">
+                              {formatTemp(nearestWeatherStation.roadTemperature)}
+                            </span>
+                          </>
+                        )}
+
+                        {nearestWeatherStation.airTemperature !== undefined && (
+                          <>
+                            <br />
+                            Air:{' '}
+                            <span className="font-semibold text-slate-100 text-lg">
+                              {formatTemp(nearestWeatherStation.airTemperature)}
+                            </span>
+                          </>
+                        )}
+
+                        {fmiPointData && (
+                          <>
+                            <br />
+                            FMI forecast temp:{' '}
+                            <span className="font-semibold text-slate-100 text-lg">
+                              {fmiPointData.temperature !== undefined
+                                ? formatTemp(fmiPointData.temperature)
+                                : '-'}
+                            </span>
+
+                            {fmiPointData.windSpeed !== undefined && (
+                              <>
+                                <br />
+                                FMI wind:{' '}
+                                <span className="font-semibold text-slate-100 text-lg">
+                                  {fmiPointData.windSpeed.toFixed(1)} m/s
+                                </span>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        Location: {searchLocation || 'N/A'}
+                        {baselineTempLabel && (
+                          <>
+                            <br />
+                            Current baseline:{' '}
+                            <span className="font-semibold text-slate-100 text-lg">
+                              {baselineTempLabel}
+                            </span>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </p>
+
+                  {selectedCameraLocation && (
+                    <p className="text-base text-slate-500 text-center mt-3">
+                      Lat: {selectedCameraLocation.lat.toFixed(3)}, Lon:{' '}
+                      {selectedCameraLocation.lon.toFixed(3)}
+                    </p>
+                  )}
+
+                  {fmiPointData?.timestamp && (
+                    <p className="text-base text-slate-500 text-center mt-2">
+                      FMI time:{' '}
+                      {new Date(fmiPointData.timestamp).toLocaleTimeString()}
+                    </p>
+                  )}
+
+                  {nearestWeatherStation && (
+                    <>
+                      <div className="mt-4 text-center">
+                        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full border border-slate-600 bg-slate-800 mr-2 text-slate-200 text-base">
+                          Selected:&nbsp;
+                          <span className="font-semibold text-lg">
+                            {conditions}
+                          </span>
+                        </span>
+
+                        {detectedCondition && (
+                          <span
+                            className={
+                              'inline-flex items-center justify-center px-3 py-1 rounded-full border text-base ' +
+                              (detectedCondition === conditions
+                                ? 'border-emerald-400 text-emerald-300 bg-emerald-500/10'
+                                : 'border-amber-400 text-amber-300 bg-amber-500/10')
+                            }
+                          >
+                            Detected:&nbsp;
+                            <span className="font-semibold text-lg">
+                              {detectedCondition}
+                            </span>
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-4 text-center text-base text-slate-400 leading-relaxed space-y-2">
+                        <div>
+                          Road type:&nbsp;
+                          <span className="font-semibold text-slate-100 text-lg">
+                            {roadType}
+                          </span>
+                        </div>
+
+                        <div>
+                          Alert filter:&nbsp;
+                          <span className="font-semibold text-slate-100 text-lg">
+                            {selectedAlertType === 'all'
+                              ? 'All types'
+                              : selectedAlertType}
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                <div className="space-y-6">
+                  <div className="border border-slate-700 rounded-2xl p-6 bg-slate-900/80">
+                    <label className="block text-lg font-semibold text-slate-200 mb-3 flex items-center gap-1">
+                      Live camera
+                      <InfoTooltip text="Filter the camera list using the location search at the top and choose how the list is ordered here." />
+                    </label>
+
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <span className="text-xs text-slate-400">
+                        Cameras available for {roadType.toLowerCase()}:
+                        &nbsp;
+                        <span className="font-semibold text-slate-100">
+                          {filteredCameraPresets.length}
+                        </span>
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-500">Order by:</span>
+                        <select
+                          value={cameraSort}
+                          onChange={(e) =>
+                            setCameraSort(e.target.value as 'name' | 'id')
+                          }
+                          className="px-3 py-1.5 text-xs rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500"
+                        >
+                          <option value="name">Station name</option>
+                          <option value="id">Preset ID</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <select
+                      value={selectedCamera}
+                      onChange={(e) => setSelectedCamera(e.target.value)}
+                      className="w-full px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 
+                 text-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                      disabled={cameraPresets.length === 0}
+                    >
+                      {cameraPresets.length === 0 ? (
+                        <option className="text-xl">Loading cameras...</option>
+                      ) : filteredCameraPresets.length === 0 ? (
+                        <option className="text-xl">No cameras match filters</option>
+                      ) : (
+                        filteredCameraPresets.map((preset) => (
+                          <option key={preset.id} value={preset.id} className="text-xl">
+                            {preset.presentationName}
+                          </option>
+                        ))
+                      )}
+                    </select>
+
+                    {noCamerasMatchFilters && (
+                      <p className="mt-2 text-xs text-amber-300">
+                        No cameras found for {roadType.toLowerCase()} with the current
+                        search terms. Try a different road type or clear filters.
+                      </p>
+                    )}
+
+                    <p className="mt-3 text-base text-slate-400">
+                      Showing cameras on:{' '}
+                      <span className="font-semibold text-slate-100 text-lg">
+                        {roadType}
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-5">
+                    <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/80">
+                      <label className="block text-lg font-semibold text-slate-200 mb-3 flex items-center justify-between mt-2">
+                        <span className="flex flex-col leading-tight">
+                          Road
+                          <span>type</span>
+                        </span>
+
+                        <InfoTooltip text="Choose whether to show cameras on highways, local roads or city streets. Only existing cameras for that category are listed, which may temporarily hide the live image until you select a matching camera." />
+                      </label>
+
+
+                      <select
+                        value={roadType}
+                        onChange={(e) =>
+                          setRoadType(e.target.value as typeof roadType)
+                        }
+                        className="w-full px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 
+                   text-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                      >
+                        <option value="Highways" className="text-xl">
+                          Highways
+                        </option>
+                        <option value="Local Roads" className="text-xl">
+                          Local Roads
+                        </option>
+                        <option value="City Streets" className="text-xl">
+                          City Streets
+                        </option>
+                      </select>
+                    </div>
+
+                    <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/80">
+                      <label className="block text-lg font-semibold text-slate-200 mb-3 flex items-center gap-1">
+                        Road Conditions
+                        <InfoTooltip text="Use this to focus on icy, wet or snowy warnings. The 'Detected' condition is derived from Digitraffic sensors and FMI model data near the selected camera." />
+                      </label>
+
+                      <select
+                        value={conditions}
+                        onChange={(e) =>
+                          setConditions(e.target.value as typeof conditions)
+                        }
+                        className="w-full px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 
+                   text-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
+                      >
+                        <option value="Icy" className="text-xl">
+                          Icy
+                        </option>
+                        <option value="Clear" className="text-xl">
+                          Clear
+                        </option>
+                        <option value="Wet" className="text-xl">
+                          Wet
+                        </option>
+                        <option value="Snowy" className="text-xl">
+                          Snowy
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl shadow-xl backdrop-blur-sm p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-slate-50 flex items-center gap-2">
+                  <span className="inline-flex h-8 w-8 rounded-full bg-emerald-500/10 items-center justify-center">
+                    <Sun className="h-4 w-4 text-emerald-300" />
+                  </span>
+                  Weather Forecast & Alerts
+                </h2>
+              </div>
+
+              <div className="border border-slate-800 rounded-2xl p-4 mb-4 bg-slate-950/60">
+                {loading ? (
+                  <div className="flex items-center justify-center py-7 text-slate-300">
+                    <Loader className="w-6 h-6 animate-spin mr-2" />
+                    Loading weather data...
+                  </div>
+                ) : error ? (
+                  <div className="text-center text-rose-400 text-sm py-4">{error}</div>
                 ) : (
-                  <div className="w-full h-[220px] flex items-center justify-center text-slate-500 text-xs">
-                    Select a camera to view the live feed.
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {weatherData.map((item, index) => {
+                      const isNow = index === 0;
+                      const tempDisplay =
+                        item.tempValue !== undefined
+                          ? Math.round(convertTempNumber(item.tempValue))
+                          : parseInt(item.temp, 10);
+                      return (
+                        <div
+                          key={index}
+                          className={`relative border rounded-xl p-3 flex flex-col items-center ${isNow
+                              ? 'border-emerald-400 bg-emerald-500/10 shadow-lg'
+                              : 'border-slate-800 bg-slate-900/80'
+                            }`}
+                        >
+                          {isNow && (
+                            <span className="absolute top-1 right-2 text-[10px] px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-semibold">
+                              NOW
+                            </span>
+                          )}
+                          {renderWeatherIcon(item.icon)}
+                          <div className="text-base font-semibold mt-2 text-slate-50">
+                            {tempDisplay}
+                            {unitSymbol}
+                          </div>
+                          <div className="text-xs text-slate-400">
+                            {item.time}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </div>
-              {lastImageUpdate && (
-                <p className="text-[11px] text-slate-400 text-center mt-2">
-                  Last updated:{' '}
-                  <span className="font-mono">
-                    {lastImageUpdate.toLocaleDateString()} {lastImageUpdate.toLocaleTimeString()}
+
+              <div className="border border-slate-800 rounded-2xl p-5 mb-4 bg-slate-950/60">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-lg font-semibold text-slate-100 flex items-center gap-1">
+                    FMI Road Weather (Point Forecast)
+                    <InfoTooltip text="FMI MEPS surface forecast for the area around the selected camera. This is model-based and complements the Digitraffic road station measurements." />
+                  </h3>
+                  <span className="text-sm text-slate-500 uppercase tracking-wide">
+                    FMI MEPS Surface
                   </span>
+                </div>
+
+                <p className="text-base text-slate-400 mb-4">
+                  Live model-based forecast for the selected camera’s area.
                 </p>
-              )}
-            </div>
 
-          
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-              <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/70">
-  <h4 className="font-semibold mb-4 text-center text-slate-100 text-xl">
-    Location details
-  </h4>
-
-  <p className="text-lg text-slate-300 text-center leading-relaxed">
-    {nearestWeatherStation ? (
-      <>
-        <span className="font-bold text-slate-50 text-xl">
-          {nearestWeatherStation.name}
-        </span>
-
-        {selectedRegion && (
-          <>
-            <br />
-            Region:{" "}
-            <span className="font-semibold text-slate-100 text-lg">
-              {selectedRegion}
-            </span>
-          </>
-        )}
-
-        {nearestWeatherStation.roadTemperature !== undefined && (
-          <>
-            <br />
-            Road:{" "}
-            <span className="font-semibold text-slate-100 text-lg">
-              {Math.round(nearestWeatherStation.roadTemperature)}°C
-            </span>
-          </>
-        )}
-
-        {nearestWeatherStation.airTemperature !== undefined && (
-          <>
-            <br />
-            Air:{" "}
-            <span className="font-semibold text-slate-100 text-lg">
-              {Math.round(nearestWeatherStation.airTemperature)}°C
-            </span>
-          </>
-        )}
-
-        {fmiPointData && (
-          <>
-            <br />
-            FMI forecast temp:{" "}
-            <span className="font-semibold text-slate-100 text-lg">
-              {fmiPointData.temperature !== undefined
-                ? `${fmiPointData.temperature.toFixed(1)}°C`
-                : "-"}
-            </span>
-
-            {fmiPointData.windSpeed !== undefined && (
-              <>
-                <br />
-                FMI wind:{" "}
-                <span className="font-semibold text-slate-100 text-lg">
-                  {fmiPointData.windSpeed.toFixed(1)} m/s
-                </span>
-              </>
-            )}
-          </>
-        )}
-      </>
-    ) : (
-      <>
-        Location: {searchLocation || "N/A"}
-        {currentTemp && (
-          <>
-            <br />
-            Current baseline:{" "}
-            <span className="font-semibold text-slate-100 text-lg">
-              {currentTemp}
-            </span>
-          </>
-        )}
-      </>
-    )}
-  </p>
-
-  {selectedCameraLocation && (
-    <p className="text-base text-slate-500 text-center mt-3">
-      Lat: {selectedCameraLocation.lat.toFixed(3)}, Lon:{" "}
-      {selectedCameraLocation.lon.toFixed(3)}
-    </p>
-  )}
-
-  {fmiPointData?.timestamp && (
-    <p className="text-base text-slate-500 text-center mt-2">
-      FMI time:{" "}
-      {new Date(fmiPointData.timestamp).toLocaleTimeString()}
-    </p>
-  )}
-
-  {nearestWeatherStation && (
-    <>
-      <div className="mt-4 text-center">
-        <span className="inline-flex items-center justify-center px-3 py-1 rounded-full border border-slate-600 bg-slate-800 mr-2 text-slate-200 text-base">
-          Selected:&nbsp;
-          <span className="font-semibold text-lg">{conditions}</span>
-        </span>
-
-        {detectedCondition && (
-          <span
-            className={
-              "inline-flex items-center justify-center px-3 py-1 rounded-full border text-base " +
-              (detectedCondition === conditions
-                ? "border-emerald-400 text-emerald-300 bg-emerald-500/10"
-                : "border-amber-400 text-amber-300 bg-amber-500/10")
-            }
-          >
-            Detected:&nbsp;
-            <span className="font-semibold text-lg">
-              {detectedCondition}
-            </span>
-          </span>
-        )}
-      </div>
-
-      <div className="mt-4 text-center text-base text-slate-400 leading-relaxed space-y-2">
-        <div>
-          Road type:&nbsp;
-          <span className="font-semibold text-slate-100 text-lg">
-            {roadType}
-          </span>
-        </div>
-
-        <div>
-          Alert filter:&nbsp;
-          <span className="font-semibold text-slate-100 text-lg">
-            {selectedAlertType === "all"
-              ? "All types"
-              : selectedAlertType}
-          </span>
-        </div>
-      </div>
-    </>
-  )}
-</div>
-
-
-
-          <div className="space-y-6">
-
-  <div className="border border-slate-700 rounded-2xl p-6 bg-slate-900/80">
-    <label className="block text-lg font-semibold text-slate-200 mb-3">
-      Live camera
-    </label>
-
-    <input
-      type="text"
-      placeholder="Filter cameras by city / road..."
-      value={cameraSearchTerm}
-      onChange={(e) => setCameraSearchTerm(e.target.value)}
-      className="w-full px-5 py-3 mb-4 rounded-xl bg-slate-950 border border-slate-700 
-                 text-xl text-slate-100 placeholder:text-slate-500
-                 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-    />
-
-    <select
-      value={selectedCamera}
-      onChange={(e) => setSelectedCamera(e.target.value)}
-      className="w-full px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 
-                 text-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-      disabled={cameraPresets.length === 0}
-    >
-      {cameraPresets.length === 0 ? (
-        <option className="text-xl">Loading cameras...</option>
-      ) : filteredCameraPresets.length === 0 ? (
-        <option className="text-xl">No cameras match filters</option>
-      ) : (
-        filteredCameraPresets.map((preset) => (
-          <option key={preset.id} value={preset.id} className="text-xl">
-            {preset.presentationName}
-          </option>
-        ))
-      )}
-    </select>
-
-    <p className="mt-3 text-base text-slate-400">
-      Showing cameras on:{" "}
-      <span className="font-semibold text-slate-100 text-lg">{roadType}</span>
-    </p>
-  </div>
-
-  <div className="grid grid-cols-2 gap-5">
-    <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/80">
-      <label className="block text-lg font-semibold text-slate-200 mb-3">
-        Road type
-      </label>
-
-      <select
-        value={roadType}
-        onChange={(e) => setRoadType(e.target.value as typeof roadType)}
-        className="w-full px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 
-                   text-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-      >
-        <option value="Highways" className="text-xl">Highways</option>
-        <option value="Local Roads" className="text-xl">Local Roads</option>
-        <option value="City Streets" className="text-xl">City Streets</option>
-      </select>
-    </div>
-
-    <div className="border border-slate-700 rounded-2xl p-5 bg-slate-900/80">
-      <label className="block text-lg font-semibold text-slate-200 mb-3">
-        Conditions (filter)
-      </label>
-
-      <select
-        value={conditions}
-        onChange={(e) => setConditions(e.target.value as typeof conditions)}
-        className="w-full px-5 py-3 rounded-xl bg-slate-950 border border-slate-700 
-                   text-xl text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500 focus:border-sky-500"
-      >
-        <option value="Icy" className="text-xl">Icy</option>
-        <option value="Clear" className="text-xl">Clear</option>
-        <option value="Wet" className="text-xl">Wet</option>
-        <option value="Snowy" className="text-xl">Snowy</option>
-      </select>
-    </div>
-  </div>
-</div>
-
-            </div>
-          </div>
-
-          <div className="bg-slate-900/70 border border-slate-800 rounded-2xl shadow-xl backdrop-blur-sm p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-slate-50 flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 rounded-full bg-emerald-500/10 items-center justify-center">
-                  <Sun className="h-4 w-4 text-emerald-300" />
-                </span>
-                Weather Forecast & Alerts
-              </h2>
-            </div>
-
-    
-            <div className="border border-slate-800 rounded-2xl p-4 mb-4 bg-slate-950/60">
-              {loading ? (
-                <div className="flex items-center justify-center py-7 text-slate-300">
-                  <Loader className="w-6 h-6 animate-spin mr-2" />
-                  Loading weather data...
-                </div>
-              ) : error ? (
-                <div className="text-center text-rose-400 text-sm py-4">{error}</div>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {weatherData.map((item, index) => (
-                    <div
-                      key={index}
-                      className="border border-slate-800 rounded-xl p-3 flex flex-col items-center bg-slate-900/80"
-                    >
-                      {renderWeatherIcon(item.icon)}
-                      <div className="text-base font-semibold mt-2 text-slate-50">
-                        {item.temp}
+                {selectedCamera && nearestWeatherStation && fmiPointData ? (
+                  <div className="grid grid-cols-3 gap-3 text-base">
+                    <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
+                      <div className="text-sm text-slate-400 mb-1">Region</div>
+                      <div className="font-semibold text-slate-50 text-lg">
+                        {selectedRegion || 'N/A'}
                       </div>
-                      <div className="text-xs text-slate-400">{item.time}</div>
                     </div>
-                  ))}
+
+                    <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
+                      <div className="text-sm text-slate-400 mb-1">Temperature</div>
+                      <div className="font-semibold text-slate-50 text-lg">
+                        {fmiPointData.temperature !== undefined
+                          ? formatTemp(fmiPointData.temperature)
+                          : '-'}
+                      </div>
+                    </div>
+
+                    <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
+                      <div className="text-sm text-slate-400 mb-1">Wind speed</div>
+                      <div className="font-semibold text-slate-50 text-lg">
+                        {fmiPointData.windSpeed !== undefined
+                          ? `${fmiPointData.windSpeed.toFixed(1)} m/s`
+                          : '-'}
+                      </div>
+                    </div>
+
+                    <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80 col-span-2">
+                      <div className="text-sm text-slate-400 mb-1">Weather symbol code</div>
+                      <div className="font-semibold text-slate-50 text-lg">
+                        {fmiPointData.phenomenonCode || '-'}
+                      </div>
+                    </div>
+
+                    <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
+                      <div className="text-sm text-slate-400 mb-1">Valid time</div>
+                      <div className="font-mono text-sm text-slate-100">
+                        {fmiPointData.timestamp
+                          ? new Date(fmiPointData.timestamp).toLocaleTimeString()
+                          : '-'}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-base text-slate-400">
+                    Select a live camera to view FMI point forecast for that area.
+                  </div>
+                )}
+              </div>
+
+              <div className="border border-slate-800 rounded-2xl p-5 bg-slate-950/60">
+                <div className="flex items-center justify-between mb-3 gap-4">
+                  <div className="flex flex-col">
+                    <h3 className="text-lg font-semibold text-slate-100 flex items-center gap-1">
+                      Alerts{' '}
+                      {selectedRegion && (
+                        <span className="text-sm text-slate-400 ml-1">
+                          ({selectedRegion})
+                        </span>
+                      )}
+                      <InfoTooltip text="Official FMI CAP warnings are fetched and then filtered to your region and chosen road condition. If no warnings match the condition, a default information message is shown instead." />
+                    </h3>
+
+                    {nearestWeatherStation && (
+                      <span className="text-sm text-slate-500">
+                        Based on nearest Digitraffic station:&nbsp;
+                        <span className="text-slate-200">
+                          {nearestWeatherStation.name}
+                        </span>
+                      </span>
+                    )}
+
+                    <span className="text-xs text-slate-500 mt-1">
+                      Filtering by:&nbsp;
+                      <span className="font-semibold text-slate-100">
+                        {conditions}
+                      </span>{' '}
+                      conditions
+                    </span>
+                    <span className="text-xs text-slate-500">
+  Notification mode:&nbsp;
+  <span className="font-semibold text-slate-100">
+    {notificationType === "push"
+      ? "Push On (browser + in-dashboard)"
+      : "Push Off (in-dashboard only)"}
+  </span>
+</span>
+
+                  </div>
+
+                  <div className="flex flex-col items-end">
+                    <label className="text-xs text-slate-500 mb-1">
+                      Filter by warning type
+                    </label>
+                    <select
+                      value={selectedAlertType}
+                      onChange={(e) => setSelectedAlertType(e.target.value)}
+                      className="px-3 py-1.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500"
+                    >
+                      <option value="all">All types</option>
+                      {alertTypeOptions.map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
-              )}
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {!selectedCamera && alerts.length === 0 && (
+                      <div className="text-sm text-slate-400 mb-1">
+                        Select a live camera to view official FMI warnings for that area.
+                      </div>
+                    )}
+
+                    {selectedCamera &&
+                      alerts.length > 0 &&
+                      alertsFilteredByTypeAndCondition.length === 0 && (
+                        <div className="text-xs text-slate-400 mb-1">
+                          No warnings matching{' '}
+                          <span className="font-semibold text-slate-100">
+                            {conditions}
+                          </span>{' '}
+                          – showing all warnings of the selected type instead.
+                        </div>
+                      )}
+
+                    {displayAlerts.map((alert, index) => (
+                      <div
+                        key={index}
+                        className="flex flex-col gap-1 border border-slate-800 rounded-xl p-3 bg-slate-900/80"
+                      >
+                        <div className="flex items-center gap-2">
+                          <div
+                            className={`w-2.5 h-2.5 rounded-full ${alert.color === 'red'
+                                ? 'bg-rose-500'
+                                : alert.color === 'green'
+                                  ? 'bg-emerald-400'
+                                  : 'bg-amber-400'
+                              }`}
+                          ></div>
+                          <span className="text-xs uppercase tracking-wide text-slate-200">
+                            {alert.eventName || 'Weather warning'}
+                          </span>
+                          <span className="ml-auto text-xs text-slate-500">
+                            {alert.severity}
+                          </span>
+                        </div>
+
+                        <div className="flex items-start gap-2">
+                          <span className="text-sm flex-1 text-slate-300">
+                            {alert.text}
+                          </span>
+                          <button className="w-7 h-7 border border-slate-600 rounded-full flex items-center justify-center hover:bg-slate-800 transition">
+                            <Info className="w-3.5 h-3.5 text-slate-300" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-center border border-slate-800 rounded-2xl p-3 bg-slate-900/80">
+                    {selectedCameraLocation ? (
+                      <MapContainer
+                        center={[
+                          selectedCameraLocation.lat,
+                          selectedCameraLocation.lon,
+                        ]}
+                        zoom={8}
+                        scrollWheelZoom={false}
+                        className="w-full h-80 rounded-xl overflow-hidden"
+                      >
+                        <TileLayer
+                          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                          attribution="&copy; OpenStreetMap contributors"
+                        />
+                        <Circle
+                          center={[
+                            selectedCameraLocation.lat,
+                            selectedCameraLocation.lon,
+                          ]}
+                          radius={20000}
+                          pathOptions={{ color: 'skyblue', fillOpacity: 0.2 }}
+                        />
+                      </MapContainer>
+                    ) : (
+                      <p className="text-sm text-slate-400 text-center px-4">
+                        Select a live camera to view the location on the map.
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
-
-            <div className="border border-slate-800 rounded-2xl p-5 mb-4 bg-slate-950/60">
-  <div className="flex items-center justify-between mb-3">
-    <h3 className="text-lg font-semibold text-slate-100">
-      FMI Road Weather (Point Forecast)
-    </h3>
-    <span className="text-sm text-slate-500 uppercase tracking-wide">
-      FMI MEPS Surface
-    </span>
-  </div>
-
-  <p className="text-base text-slate-400 mb-4">
-    Live model-based forecast for the selected camera’s area.
-  </p>
-
-  {selectedCamera && nearestWeatherStation && fmiPointData ? (
-    <div className="grid grid-cols-3 gap-3 text-base">
-      
-      <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
-        <div className="text-sm text-slate-400 mb-1">Region</div>
-        <div className="font-semibold text-slate-50 text-lg">
-          {selectedRegion || "N/A"}
-        </div>
-      </div>
-
-      {/* Temperature */}
-      <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
-        <div className="text-sm text-slate-400 mb-1">Temperature</div>
-        <div className="font-semibold text-slate-50 text-lg">
-          {fmiPointData.temperature !== undefined
-            ? `${fmiPointData.temperature.toFixed(1)}°C`
-            : "-"}
-        </div>
-      </div>
-
-      <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
-        <div className="text-sm text-slate-400 mb-1">Wind speed</div>
-        <div className="font-semibold text-slate-50 text-lg">
-          {fmiPointData.windSpeed !== undefined
-            ? `${fmiPointData.windSpeed.toFixed(1)} m/s`
-            : "-"}
-        </div>
-      </div>
-
-      <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80 col-span-2">
-        <div className="text-sm text-slate-400 mb-1">Weather symbol code</div>
-        <div className="font-semibold text-slate-50 text-lg">
-          {fmiPointData.phenomenonCode || "-"}
-        </div>
-      </div>
-
-      <div className="border border-slate-800 rounded-xl p-3 text-center bg-slate-900/80">
-        <div className="text-sm text-slate-400 mb-1">Valid time</div>
-        <div className="font-mono text-sm text-slate-100">
-          {fmiPointData.timestamp
-            ? new Date(fmiPointData.timestamp).toLocaleTimeString()
-            : "-"}
-        </div>
-      </div>
-    </div>
-  ) : (
-    <div className="text-base text-slate-400">
-      Select a live camera to view FMI point forecast for that area.
-    </div>
-  )}
-</div>
-
-
-            {/* Alerts + Map */}
-            <div className="border border-slate-800 rounded-2xl p-5 bg-slate-950/60">
-  <div className="flex items-center justify-between mb-3 gap-4">
-    <div className="flex flex-col">
-      <h3 className="text-lg font-semibold text-slate-100">
-        Alerts{" "}
-        {selectedRegion && (
-          <span className="text-sm text-slate-400 ml-1">
-            ({selectedRegion})
-          </span>
-        )}
-      </h3>
-
-      {nearestWeatherStation && (
-        <span className="text-sm text-slate-500">
-          Based on nearest Digitraffic station:&nbsp;
-          <span className="text-slate-200">
-            {nearestWeatherStation.name}
-          </span>
-        </span>
-      )}
-
-      <span className="text-xs text-slate-500 mt-1">
-        Filtering by:&nbsp;
-        <span className="font-semibold text-slate-100">
-          {conditions}
-        </span>{" "}
-        conditions
-      </span>
-    </div>
-
-    <div className="flex flex-col items-end">
-      <label className="text-xs text-slate-500 mb-1">
-        Filter by warning type
-      </label>
-      <select
-        value={selectedAlertType}
-        onChange={(e) => setSelectedAlertType(e.target.value)}
-        className="px-3 py-1.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500"
-      >
-        <option value="all">All types</option>
-        {alertTypeOptions.map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-    </div>
-  </div>
-
-  <div className="flex items-center justify-between mb-2">
-    <span className="text-xs text-slate-500">
-      Source: FMI CAP (region-aware; falls back to national warnings)
-    </span>
-  </div>
-
-  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    {/* Alert List */}
-    <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-      {!selectedCamera && alerts.length === 0 && (
-        <div className="text-sm text-slate-400">
-          Select a live camera to view official FMI warnings for that area.
-        </div>
-      )}
-
-      {selectedCamera && alerts.length === 0 && (
-        <div className="text-sm text-slate-400 mb-2">
-          No active FMI weather warnings for this region at the moment.
-        </div>
-      )}
-
-      {selectedCamera &&
-        alerts.length > 0 &&
-        alertsFilteredByTypeAndCondition.length === 0 && (
-          <div className="text-xs text-slate-400 mb-1">
-            No warnings matching{" "}
-            <span className="font-semibold text-slate-100">
-              {conditions}
-            </span>
-            {" "}– showing all warnings of the selected type instead.
           </div>
         )}
-
-      {alertsToShow.map((alert, index) => (
-        <div
-          key={index}
-          className="flex flex-col gap-1 border border-slate-800 rounded-xl p-3 bg-slate-900/80"
-        >
-          <div className="flex items-center gap-2">
-            <div
-              className={`w-2.5 h-2.5 rounded-full ${
-                alert.color === "red"
-                  ? "bg-rose-500"
-                  : alert.color === "green"
-                  ? "bg-emerald-400"
-                  : "bg-amber-400"
-              }`}
-            ></div>
-            <span className="text-xs uppercase tracking-wide text-slate-200">
-              {alert.eventName || "Weather warning"}
-            </span>
-            <span className="ml-auto text-xs text-slate-500">
-              {alert.severity}
-            </span>
-          </div>
-
-          <div className="flex items-start gap-2">
-            <span className="text-sm flex-1 text-slate-300">
-              {alert.text}
-            </span>
-            <button className="w-7 h-7 border border-slate-600 rounded-full flex items-center justify-center hover:bg-slate-800 transition">
-              <Info className="w-3.5 h-3.5 text-slate-300" />
-            </button>
-          </div>
-        </div>
-      ))}
-    </div>
-
-    {/* Real Map */}
-    <div className="flex items-center justify-center border border-slate-800 rounded-2xl p-3 bg-slate-900/80">
-      {selectedCameraLocation ? (
-        <MapContainer
-          center={[selectedCameraLocation.lat, selectedCameraLocation.lon]}
-          zoom={8}
-          scrollWheelZoom={false}
-          className="w-full h-80 rounded-xl overflow-hidden"
-        >
-          <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution="&copy; OpenStreetMap contributors"
-          />
-          <Circle
-            center={[
-              selectedCameraLocation.lat,
-              selectedCameraLocation.lon,
-            ]}
-            radius={20000}
-            pathOptions={{ color: "skyblue", fillOpacity: 0.2 }}
-          />
-        </MapContainer>
-      ) : (
-        <p className="text-sm text-slate-400 text-center px-4">
-          Select a live camera to view the location on the map.
-        </p>
-      )}
-    </div>
-  </div>
-</div>
-
-          </div>
-        </div>
-      </div>  
+      </div>
     </div>
   );
 };
