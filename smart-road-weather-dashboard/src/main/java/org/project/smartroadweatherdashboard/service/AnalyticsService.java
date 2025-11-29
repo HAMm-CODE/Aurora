@@ -204,10 +204,7 @@ public class AnalyticsService {
     }
 
     private DigitrafficWeatherStationsResponse.WeatherStationData fetchStationData(String stationId) {
-        // Option 1: If single station endpoint exists
-        // return digitrafficClient.getStationData(stationId);
-
-        // Option 2: Fetch all and filter (current approach)
+        // Fetch all and filter (current approach)
         DigitrafficWeatherStationsResponse allStations = digitrafficClient.getAllWeatherStations();
         if (allStations == null || allStations.getWeatherStations() == null) {
             throw new RuntimeException("Failed to fetch weather stations data");

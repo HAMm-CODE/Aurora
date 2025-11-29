@@ -26,9 +26,6 @@ public interface DigitrafficFeignClient {
     @GetMapping("/weather/v1/stations/data")
     DigitrafficWeatherStationsResponse getAllWeatherStations();
 
-    @GetMapping("/weather/v1/stations/{stationId}/data")
-    DigitrafficWeatherStationsResponse.WeatherStationData getStationData(@PathVariable("stationId") String stationId);
-
     @GetMapping("/weather/v1/forecast-sections-simple/forecasts")
     DigitrafficRoadForecastResponse getRoadSectionForecast(@RequestParam Double xMin, @RequestParam Double yMin,
             @RequestParam Double xMax, @RequestParam Double yMax);
