@@ -9,7 +9,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 // Digitraffic client
-@FeignClient(name = "digitraffic", url = "https://tie.digitraffic.fi/api")
+@FeignClient(
+    name = "digitraffic", 
+    url = "https://tie.digitraffic.fi/api",
+    configuration = DigitrafficFeignConfig.class 
+)
 public interface DigitrafficFeignClient {
     @GetMapping("/v1/weather-stations")
     List<WeatherStation> getStations();
