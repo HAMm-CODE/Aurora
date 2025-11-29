@@ -35,4 +35,14 @@ public interface DigitrafficFeignClient {
 
     @GetMapping("/tms/v1/stations/data")
     DigitrafficTrafficFlowResponse getAllTrafficStations();
+
+    @GetMapping("/weather/v1/stations/{stationId}/data")
+    StationDataResponse getStationDataWithSensors(@PathVariable("stationId") String stationId);
+
+    @GetMapping("/weather/v1/stations/{stationId}/data/history")
+    SensorHistoryResponse getSensorHistory(
+            @PathVariable("stationId") String stationId,
+            @RequestParam("sensorId") String sensorId,
+            @RequestParam("from") String from,
+            @RequestParam("to") String to);
 }

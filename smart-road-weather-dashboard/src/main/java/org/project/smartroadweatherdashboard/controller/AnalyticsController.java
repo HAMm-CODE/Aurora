@@ -2,6 +2,7 @@ package org.project.smartroadweatherdashboard.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.project.smartroadweatherdashboard.model.response.FrictionPoint;
+import org.project.smartroadweatherdashboard.model.response.KitkaSensorResponse;
 import org.project.smartroadweatherdashboard.model.response.TrafficWeatherResponse;
 import org.project.smartroadweatherdashboard.service.AnalyticsService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -49,6 +50,22 @@ public class AnalyticsController {
         try {
             List<FrictionPoint> frictionData = analyticsService.getFrictionData(stationId);
             return ResponseEntity.ok(frictionData);
+        } catch (RuntimeException e) {
+            return ResponseEntity.notFound().build();
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    /**
+     * Get KITKA sensor history for a specific weather station (last 6 hours)
+     */
+    @GetMapping("/stations/{stationId}/kitka")
+    public ResponseEntity<KitkaSensorResponse> getKitkaSensorHistory(
+            @PathVariable String stationId) {
+        try {
+            KitkaSensorResponse response = analyticsService.getKitkaSensorHistory(stationId);
+            return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
             return ResponseEntity.notFound().build();
         } catch (Exception e) {

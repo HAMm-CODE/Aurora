@@ -16,6 +16,7 @@ public class DigitrafficFeignConfig {
                 template.header("Accept-Encoding", "gzip, deflate");
                 template.header("Accept", "application/json");
                 template.header("User-Agent", "SmartRoadWeatherDashboard/1.0");
+                template.header("Digitraffic-User", "SmartRoadWeatherDashboard/1.0");
             }
         };
     }
