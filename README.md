@@ -53,7 +53,7 @@ It helps drivers, logistics operators, and authorities make safer travel decisio
 https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road%20Weather%20architecture.drawio.png?ref_type=heads
 - **Frontend:** React + Redux + Material UI + Recharts + Leaflet
 - **Backend:** Java Spring Boot
-- **Containerization:** Docker (frontend + backend containers), [for now frontend is running on Docker only]
+- **Containerization:** Docker (frontend + backend containers)
 - **APIs Used:**
   - Digitraffic (road, traffic, cameras, maintenance)
   - FMI (weather forecasts, observations, warnings)

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 
 export type TemperatureUnit = 'celsius' | 'fahrenheit';
 export type ThemeMode = 'light' | 'dark';
-export type NotificationType = 'push' | 'email';
+export type NotificationType = 'push' | 'email' | 'off';
 
 interface SettingsContextValue {
   theme: ThemeMode;

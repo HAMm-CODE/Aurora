@@ -50,7 +50,23 @@ These APIs consume Digitraffic and FMI open data via Feign clients and parse com
 `git clone git@course-gitlab.tuni.fi:compse110-fall2025/aurora.git`\
 `cd smart-road-weather-dashboard`
 
-### Build and run
+## Build and run
+
+### Containerized run with Docker (Recommended)
+
+Build the Docker image:\
+`docker build -t smart-road-weather-backend .`
+
+Run the container:\
+`docker run --name smart-road-weather-backend -p 8080:8080 smart-road-weather-backend`
+
+Run with healthcheck monitoring: (only if needed)\
+`docker run -d --name backend -p 8080:8080 --health-cmd="curl -f http://localhost:8080/actuator/health || exit 1" smart-road-weather-backend`
+
+For some reason if you want to remove an already built docker image:\
+`docker rmi smart-road-weather-backend`
+
+### local/native without Docker
 
 Use Maven to build and launch: \
 `mvn clean install` \
@@ -59,7 +75,6 @@ Use Maven to build and launch: \
 Alternatively, build a JAR and run:\
 `mvn clean package`\
 `java -jar target/smart-road-weather-dashboard-0.0.1-SNAPSHOT.jar`
-
 
 ---
 
