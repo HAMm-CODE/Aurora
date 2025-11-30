@@ -976,7 +976,7 @@ const TrafficWeatherDashboard: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen w-full px-4 py-6 sm:px-6 lg:px-10 ${theme === 'dark'
+      className={`h-full w-full px-4 py-6 sm:px-6 lg:px-10  overflow-y-auto ${theme === 'dark'
         ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
         : 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300'
         }`}

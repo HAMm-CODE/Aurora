@@ -4,7 +4,7 @@ import Topbar from "../components/Topbar";
 
 export default function ViewContainer() {
   return (
-    <div className="flex flex-col w-full h-full">
+    <div className="flex flex-col w-full h-full overflow-y-hidden">
       <Topbar />
       <div className="flex w-full h-full">
       <Sidebar />
