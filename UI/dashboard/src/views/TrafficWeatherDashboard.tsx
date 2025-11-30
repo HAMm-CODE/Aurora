@@ -1530,8 +1530,8 @@ const TrafficWeatherDashboard: React.FC = () => {
                       className="px-3 py-1.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500"
                     >
                       <option value="all">All types</option>
-                      {alertTypeOptions.map(([value, label]) => (
-                        <option key={value} value={value}>
+                      {alertTypeOptions.map(([value, label]) => ( 
+                        (typeof value === "string" && typeof label === "string") && <option key={value} value={value}>
                           {label}
                         </option>
                       ))}
