@@ -45,6 +45,7 @@ const themeClass = {
     text: 'text-gray-400',
     container: 'bg-gray-800',
     lines: 'text-gray-400 border-slate-500',
+    icon: "#9CA3AF"
   },
   light: {
     background: 'bg-gradient-to-br from-gray-300 via-gray-200 to-gray-300',
@@ -54,14 +55,16 @@ const themeClass = {
     text: 'text-gray-600',
     container: 'border border-slate-300 rounded-2xl bg-gray-200 backdrop-blur-sm',
     lines: 'text-gray-600 border-slate-1000',
+    icon: "#374151"
   }
 }
+const WINDOW = 5
 
 const LocationView: React.FC = () => {
 
   const { theme, temperatureUnit, locationEnabled } = useSettings();
 
-  const [hour, setHour] = useLocationState('hour');
+  const [timeWindow, setTimeWindow] = useLocationState('timeWindow');
   const [openSummary, setOpenSummary] = useLocationState('openSummary');
   const [openAlerts, setOpenAlerts] = useLocationState('openAlerts');
   const [city, setCity] = useLocationState('city');
@@ -115,6 +118,32 @@ const LocationView: React.FC = () => {
   useEffect(() => {
     if (rError) setRoadError(rError);
   }, [rError]);
+
+  const moveWindow = (event: any, newValue: number | number[]) => {
+    let [start, end] = newValue as number[];
+    let [oldStart, oldEnd] = timeWindow as number[];
+    
+    if(oldStart != start){
+      let maxStart = start > 0 ? 19 : 0
+      let newStart = start < 0 || start > 19 ?  maxStart : start
+      setTimeWindow([newStart, newStart + WINDOW])
+    }else if(oldEnd != end){
+       let maxEnd = end < 24 ? 5 : 24
+       let newEnd = end > 24 || end < 5 ? maxEnd : end
+       setTimeWindow([newEnd - WINDOW, newEnd])
+    }
+  };
+
+  const getSpan = () => {
+      let [start, end] = timeWindow as number[];
+      let hours = []
+      let currentHour = start
+      for(let i = 0; i < 6; i++){
+        hours.push(`${currentHour.toString().padStart(2, "0")}:00`)
+        currentHour++
+      }
+      return hours
+  }
 
 
   const loading = searchLoading || roadLoading
@@ -205,7 +234,7 @@ const LocationView: React.FC = () => {
 
           <div className={`border rounded-md mt-3 p-2 overflow-x-auto ${themeClass[theme].lines}`}>
             <div className={`grid grid-cols-6 text-center gap-2 ${themeClass[theme].text}`}>
-              {["13:00", "14:00", "15:00", "16:00", "17:00", "18:00"].map((hour, i) => (
+              {getSpan().map((hour, i) => (
                 <div key={i} className="flex flex-col items-center">
                   <span className="text-sm font-medium">{hour}</span>
 
@@ -220,12 +249,19 @@ const LocationView: React.FC = () => {
         </div>
         <div>
           <Slider
-            value={hour}
-            onChange={(e, v) => setHour(v as number)}
+            value={timeWindow}
+            onChange={moveWindow}
             min={0}
             max={24}
             step={1}
+            track={false}
             marks={marks}
+            sx={{ 
+              color: themeClass[theme].icon,
+              '& .MuiSlider-markLabel': {
+                  color: themeClass[theme].icon,
+               }
+             }}
           />
         </div>
       </div>

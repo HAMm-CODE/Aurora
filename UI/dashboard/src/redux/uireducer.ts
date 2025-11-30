@@ -42,7 +42,7 @@ interface UiState {
     departureChoice: DepartureChoice
   },
   locationView: {
-    hour: number,
+    timeWindow: [number, number],
     openSummary: boolean,
     openAlerts: boolean,
     city: string,
@@ -91,7 +91,7 @@ const initialState: UiState = {
     summaryError: null
   },
   locationView: {
-    hour: 12,
+    timeWindow: [0, 6],
     openSummary: false,
     openAlerts: false,
     city: '',
