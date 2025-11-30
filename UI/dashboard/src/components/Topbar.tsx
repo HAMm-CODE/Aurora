@@ -1,3 +1,4 @@
+//Topbar.tsx
 import React, { useState } from "react";
 import SettingsIcon from "@mui/icons-material/Settings";
 import CloseIcon from "@mui/icons-material/Close";
@@ -181,7 +182,7 @@ const Topbar: React.FC = () => {
                 </div>
               </div>
 
-              {/* Notifications – PUSH ON/OFF */}
+              {/* Notifications – PUSH / EMAIL / OFF */}
               <div
                 className={`rounded-xl p-4 border transition-all duration-300 ${
                   theme === "dark"
@@ -201,14 +202,20 @@ const Topbar: React.FC = () => {
                     theme === "dark" ? "text-gray-400" : "text-gray-600"
                   }`}
                 >
-                  Control whether browser push notifications are used for camera refresh
-                  events and detected road condition changes.
+                  Control whether browser push notifications and/or email alerts are used
+                  for camera refresh events and detected road condition changes.
                 </p>
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-4">
                   <RadioButton
                     checked={notificationType === "push"}
                     onChange={() => setNotificationType("push")}
                     label="Push On"
+                    theme={theme}
+                  />
+                  <RadioButton
+                    checked={notificationType === "email"}
+                    onChange={() => setNotificationType("email")}
+                    label="Email"
                     theme={theme}
                   />
                   <RadioButton
@@ -220,7 +227,7 @@ const Topbar: React.FC = () => {
                 </div>
                 <p className="text-[10px] mt-2 text-slate-500">
                   When Push is OFF, only in-dashboard messages (banners/toasts) will be
-                  shown — no browser-level alerts.
+                  shown — no browser-level alerts or emails.
                 </p>
               </div>
 

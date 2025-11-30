@@ -1,3 +1,4 @@
+// SettingsContext.tsx
 import React, { createContext, useContext, useState } from 'react';
 
 export type TemperatureUnit = 'celsius' | 'fahrenheit';
@@ -36,7 +37,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         notificationType,
         setNotificationType,
         locationEnabled,
-          setLocationEnabled,
+        setLocationEnabled,
       }}
     >
       {children}

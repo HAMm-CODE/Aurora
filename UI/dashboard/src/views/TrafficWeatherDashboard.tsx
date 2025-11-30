@@ -1,3 +1,4 @@
+//TrafficWeatherDashboard.tsx
 import React, { useState, useEffect } from 'react';
 import { Info, Sun, Cloud, CloudRain, CloudSnow, Wind, Loader } from 'lucide-react';
 import { MapContainer, TileLayer, Circle } from 'react-leaflet';
@@ -336,13 +337,15 @@ const TrafficWeatherDashboard: React.FC = () => {
     }, 4000);
   };
 
-  type NotificationChannelKey = 'push' | 'toast';
+  type NotificationChannelKey = 'push' | 'toast' | 'email';
 
-  const notificationStrategies: Record<
-    NotificationChannelKey,
-    (message: string, showToast: (msg: string, type?: ToastType) => void) => void
-  > = {
-    push: (message, showToast) => {
+  type NotificationHandler = (
+    message: string,
+    showToast: (msg: string, type?: ToastType) => void
+  ) => Promise<void>;
+
+  const notificationStrategies: Record<NotificationChannelKey, NotificationHandler> = {
+    push: async (message, showToast) => {
       if (typeof window === 'undefined' || !('Notification' in window)) {
         // Fallback if Notifications are not supported
         showToast(message, 'info');
@@ -361,11 +364,36 @@ const TrafficWeatherDashboard: React.FC = () => {
       }
     },
 
-    toast: (message, showToast) => {
+    toast: async (message, showToast) => {
       showToast(message, 'success');
     },
-  };
 
+    email: async (message, showToast) => {
+      try {
+        const res = await fetch('http://localhost:8080/api/email/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            recipient: 'navinduamerasinghe@gmail.com', // can be made configurable later
+            subject: 'Smart Road Weather Dashboard notification',
+            body: message,
+          }),
+        });
+
+        if (!res.ok) {
+          throw new Error(`Email API error: ${res.status}`);
+        }
+
+        showToast('Notification sent via email.', 'success');
+      } catch (err) {
+        console.error('Error sending email notification', err);
+        showToast(
+          'Could not send email notification. Check the email service.',
+          'warning'
+        );
+      }
+    },
+  };
 
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
     const R = 6371;
@@ -619,19 +647,32 @@ const TrafficWeatherDashboard: React.FC = () => {
     return result === 'granted';
   };
 
-  const sendCameraUpdateNotification = () => {
+  const sendCameraUpdateNotification = async () => {
     const stationName = nearestWeatherStation?.name;
     const message = stationName
       ? `Live camera near ${stationName} was refreshed.`
       : 'The live camera image was refreshed.';
 
     const key: NotificationChannelKey =
-      notificationType === 'push' ? 'push' : 'toast';
+      notificationType === 'push'
+        ? 'push'
+        : notificationType === 'email'
+          ? 'email'
+          : 'toast';
 
-    notificationStrategies[key](message, showToast);
+    await notificationStrategies[key](message, showToast);
   };
 
+  const sendConditionChangeNotification = async (message: string) => {
+    const key: NotificationChannelKey =
+      notificationType === 'push'
+        ? 'push'
+        : notificationType === 'email'
+          ? 'email'
+          : 'toast';
 
+    await notificationStrategies[key](message, showToast);
+  };
 
   const handleCameraReloadClick = async () => {
     if (!selectedCamera) return;
@@ -651,8 +692,7 @@ const TrafficWeatherDashboard: React.FC = () => {
       );
     }
 
-    // Notification behavior is now handled by the strategy:
-    sendCameraUpdateNotification();
+    await sendCameraUpdateNotification();
   };
 
 
@@ -861,15 +901,14 @@ const TrafficWeatherDashboard: React.FC = () => {
 
     if (lastDetectedCondition !== detectedCondition) {
       if (lastDetectedCondition) {
-        showToast(
-          `Detected road condition near ${nearestWeatherStation?.name || 'the selected camera'
-          } updated: ${detectedCondition}.`,
-          'info'
-        );
+        const message = `Detected road condition near ${nearestWeatherStation?.name || 'the selected camera'
+          } updated: ${detectedCondition}.`;
+
+        // Use the same strategy system (push / email / toast)
+        sendConditionChangeNotification(message);
       }
       setLastDetectedCondition(detectedCondition);
     }
-    setLastDetectedCondition(lastDetectedCondition);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detectedCondition]);
 
@@ -913,6 +952,27 @@ const TrafficWeatherDashboard: React.FC = () => {
 
   const baselineTempLabel =
     currentTempC !== null ? formatTemp(currentTempC) : '';
+
+  const notificationModeLabel =
+    notificationType === 'push'
+      ? 'Push On (browser + in-dashboard)'
+      : notificationType === 'email'
+        ? 'Email On (email + in-dashboard)'
+        : 'Push Off (in-dashboard only)';
+
+  const notificationBadgeLabel =
+    notificationType === 'push'
+      ? 'Push: ON'
+      : notificationType === 'email'
+        ? 'Email: ON'
+        : 'Push: OFF';
+
+  const notificationBadgeClasses =
+    notificationType === 'push'
+      ? 'bg-emerald-500/10 border-emerald-400 text-emerald-300'
+      : notificationType === 'email'
+        ? 'bg-sky-500/10 border-sky-400 text-sky-300'
+        : 'bg-slate-800 border-slate-600 text-slate-300';
 
   return (
     <div
@@ -1027,12 +1087,10 @@ const TrafficWeatherDashboard: React.FC = () => {
                     <span
                       className={
                         "text-[10px] px-2 py-0.5 rounded-full border " +
-                        (notificationType === "push"
-                          ? "bg-emerald-500/10 border-emerald-400 text-emerald-300"
-                          : "bg-slate-800 border-slate-600 text-slate-300")
+                        notificationBadgeClasses
                       }
                     >
-                      {notificationType === "push" ? "Push: ON" : "Push: OFF"}
+                      {notificationBadgeLabel}
                     </span>
 
                     <button
@@ -1512,9 +1570,7 @@ const TrafficWeatherDashboard: React.FC = () => {
                     <span className="text-xs text-slate-500">
                       Notification mode:&nbsp;
                       <span className="font-semibold text-slate-100">
-                        {notificationType === "push"
-                          ? "Push On (browser + in-dashboard)"
-                          : "Push Off (in-dashboard only)"}
+                        {notificationModeLabel}
                       </span>
                     </span>
 
@@ -1530,7 +1586,7 @@ const TrafficWeatherDashboard: React.FC = () => {
                       className="px-3 py-1.5 text-sm rounded-xl bg-slate-950 border border-slate-700 text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500 focus:border-sky-500"
                     >
                       <option value="all">All types</option>
-                      {alertTypeOptions.map(([value, label]) => ( 
+                      {alertTypeOptions.map(([value, label]) => (
                         (typeof value === "string" && typeof label === "string") && <option key={value} value={value}>
                           {label}
                         </option>
