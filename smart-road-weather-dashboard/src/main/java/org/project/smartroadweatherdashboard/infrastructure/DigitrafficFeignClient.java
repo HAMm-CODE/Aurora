@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.util.List;
 
 // Digitraffic client
-@FeignClient(name = "digitraffic", url = "https://tie.digitraffic.fi/api")
+@FeignClient(name = "digitraffic", url = "https://tie.digitraffic.fi/api", configuration = DigitrafficFeignConfig.class)
 public interface DigitrafficFeignClient {
     @GetMapping("/v1/weather-stations")
     List<WeatherStation> getStations();
@@ -27,8 +27,19 @@ public interface DigitrafficFeignClient {
     DigitrafficWeatherStationsResponse getAllWeatherStations();
 
     @GetMapping("/weather/v1/forecast-sections-simple/forecasts")
-    DigitrafficRoadForecastResponse getRoadSectionForecast(@RequestParam Double xMin, @RequestParam Double yMin, @RequestParam Double xMax, @RequestParam Double yMax);
+    DigitrafficRoadForecastResponse getRoadSectionForecast(@RequestParam Double xMin, @RequestParam Double yMin,
+            @RequestParam Double xMax, @RequestParam Double yMax);
 
     @GetMapping("/tms/v1/stations/data")
     DigitrafficTrafficFlowResponse getAllTrafficStations();
+
+    @GetMapping("/weather/v1/stations/{stationId}/data")
+    StationDataResponse getStationDataWithSensors(@PathVariable("stationId") String stationId);
+
+    @GetMapping("/weather/v1/stations/{stationId}/data/history")
+    SensorHistoryResponse getSensorHistory(
+            @PathVariable("stationId") String stationId,
+            @RequestParam("sensorId") String sensorId,
+            @RequestParam("from") String from,
+            @RequestParam("to") String to);
 }

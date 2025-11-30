@@ -4,61 +4,16 @@ import { MapContainer, TileLayer, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useSettings } from './SettingsContext';
 import { classifyRoadType, RoadType } from './roadTypeUtils';
-
-
-interface WeatherData {
-  temp: string;
-  time: string;
-  condition: string;
-  icon: string;
-  tempValue?: number;
-}
-
-interface Alert {
-  color: string;
-  text: string;
-  severity: string;
-  eventCode?: string;
-  eventName?: string;
-}
-
-interface CameraStation {
-  id: string;
-  name: string;
-  lat: number;
-  lon: number;
-  presets: CameraPreset[];
-}
-
-interface CameraPreset {
-  id: string;
-  presentationName: string;
-  imageUrl: string;
-  stationId: string;
-}
-
-interface RoadWeatherStation {
-  id: string;
-  name: string;
-  lat: number;
-  lon: number;
-  roadTemperature?: number;
-  airTemperature?: number;
-  windSpeed?: number;
-  humidity?: number;
-  precipitation?: number;
-  roadCondition?: string;
-  visibility?: number;
-}
-
-interface FmiPointData {
-  temperature?: number;
-  windSpeed?: number;
-  phenomenonCode?: string;
-  timestamp?: string;
-}
-
-type ToastType = 'info' | 'success' | 'warning';
+import {
+  WeatherData,
+  Alert,
+  CameraStation,
+  CameraPreset,
+  RoadWeatherStation,
+  FmiPointData,
+  ToastType
+} from '../types/TrafficWeather'
+import { useTrafficState } from '../redux/storeHooks';
 
 const getFinnishRegionForCoordinates = (lat: number, lon: number): string | null => {
   if (lat >= 59.75 && lat <= 60.70 && lon >= 23.00 && lon <= 26.30) {
@@ -338,36 +293,30 @@ const InfoTooltip: React.FC<{ text: string }> = ({ text }) => (
 const TrafficWeatherDashboard: React.FC = () => {
   const { theme, temperatureUnit, notificationType, locationEnabled } = useSettings();
 
-  const [searchLocation, setSearchLocation] = useState('');
-  const [selectedCamera, setSelectedCamera] = useState('');
-const [roadType, setRoadType] = useState<RoadType>('Highways');
+  const [searchLocation, setSearchLocation] = useTrafficState('searchLocation')
+  const [selectedCamera, setSelectedCamera] = useTrafficState('selectedCamera')
+  const [roadType, setRoadType] = useTrafficState('roadType')
 
-  const [conditions, setConditions] = useState<'Icy' | 'Clear' | 'Wet' | 'Snowy'>('Icy');
-  const [weatherData, setWeatherData] = useState<WeatherData[]>([]);
-  const [alerts, setAlerts] = useState<Alert[]>([]);
+  const [conditions, setConditions] = useTrafficState('conditions')
+  const [weatherData, setWeatherData] = useTrafficState('weatherData')
+  const [alerts, setAlerts] = useTrafficState('alerts')
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [currentTempC, setCurrentTempC] = useState<number | null>(null);
+  const [error, setError] = useTrafficState('error')
+  const [currentTempC, setCurrentTempC] = useTrafficState('currentTempC')
 
-  const [cameraStations, setCameraStations] = useState<CameraStation[]>([]);
-  const [cameraPresets, setCameraPresets] = useState<CameraPreset[]>([]);
-  const [currentCameraImage, setCurrentCameraImage] = useState('');
+  const [cameraStations, setCameraStations] = useTrafficState('cameraStations')
+  const [cameraPresets, setCameraPresets] = useTrafficState('cameraPresets')
+  const [currentCameraImage, setCurrentCameraImage] = useTrafficState('currentCameraImage')
   const [cameraLoading, setCameraLoading] = useState(false);
-  const [lastImageUpdate, setLastImageUpdate] = useState<Date | null>(null);
-  const [selectedCameraLocation, setSelectedCameraLocation] = useState<{
-    lat: number;
-    lon: number;
-  } | null>(null);
-  const [nearestWeatherStation, setNearestWeatherStation] =
-    useState<RoadWeatherStation | null>(null);
-  const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
-  const [fmiPointData, setFmiPointData] = useState<FmiPointData | null>(null);
-  const [selectedAlertType, setSelectedAlertType] = useState<string>('all');
-  const [toast, setToast] = useState<{ message: string; type: ToastType } | null>(null);
-  const [lastDetectedCondition, setLastDetectedCondition] = useState<
-    'Icy' | 'Snowy' | 'Wet' | 'Clear' | null
-  >(null);
-  const [cameraSort, setCameraSort] = useState<'name' | 'id'>('name');
+  const [lastImageUpdate, setLastImageUpdate] = useTrafficState('lastImageUpdate')
+  const [selectedCameraLocation, setSelectedCameraLocation] = useTrafficState('selectedCameraLocation')
+  const [nearestWeatherStation, setNearestWeatherStation] = useTrafficState('nearestWeatherStation')
+  const [selectedRegion, setSelectedRegion] = useTrafficState('selectedRegion')
+  const [fmiPointData, setFmiPointData] = useTrafficState('fmiPointData')
+  const [selectedAlertType, setSelectedAlertType] = useTrafficState('selectedAlertType')
+  const [toast, setToast] = useTrafficState('toast')
+  const [lastDetectedCondition, setLastDetectedCondition] = useTrafficState('lastDetectedCondition')
+  const [cameraSort, setCameraSort] = useTrafficState('cameraSort')
 
   const unitSymbol = temperatureUnit === 'celsius' ? '°C' : '°F';
 
@@ -383,39 +332,39 @@ const [roadType, setRoadType] = useState<RoadType>('Highways');
   const showToast = (message: string, type: ToastType = 'info') => {
     setToast({ message, type });
     setTimeout(() => {
-      setToast((current) => (current?.message === message ? null : current));
+      setToast(toast?.message === message ? null : toast);
     }, 4000);
   };
 
   type NotificationChannelKey = 'push' | 'toast';
 
-const notificationStrategies: Record<
-  NotificationChannelKey,
-  (message: string, showToast: (msg: string, type?: ToastType) => void) => void
-> = {
-  push: (message, showToast) => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      // Fallback if Notifications are not supported
-      showToast(message, 'info');
-      return;
-    }
+  const notificationStrategies: Record<
+    NotificationChannelKey,
+    (message: string, showToast: (msg: string, type?: ToastType) => void) => void
+  > = {
+    push: (message, showToast) => {
+      if (typeof window === 'undefined' || !('Notification' in window)) {
+        // Fallback if Notifications are not supported
+        showToast(message, 'info');
+        return;
+      }
 
-    if (Notification.permission === 'granted') {
-      new Notification('Live camera updated', { body: message });
-    } else {
-      // If not granted, just use in-dashboard toast
-      showToast(
-        'Browser has blocked or not granted push notifications. Showing message in the dashboard instead.',
-        'warning'
-      );
+      if (Notification.permission === 'granted') {
+        new Notification('Live camera updated', { body: message });
+      } else {
+        // If not granted, just use in-dashboard toast
+        showToast(
+          'Browser has blocked or not granted push notifications. Showing message in the dashboard instead.',
+          'warning'
+        );
+        showToast(message, 'success');
+      }
+    },
+
+    toast: (message, showToast) => {
       showToast(message, 'success');
-    }
-  },
-
-  toast: (message, showToast) => {
-    showToast(message, 'success');
-  },
-};
+    },
+  };
 
 
   const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -670,41 +619,41 @@ const notificationStrategies: Record<
     return result === 'granted';
   };
 
-const sendCameraUpdateNotification = () => {
-  const stationName = nearestWeatherStation?.name;
-  const message = stationName
-    ? `Live camera near ${stationName} was refreshed.`
-    : 'The live camera image was refreshed.';
+  const sendCameraUpdateNotification = () => {
+    const stationName = nearestWeatherStation?.name;
+    const message = stationName
+      ? `Live camera near ${stationName} was refreshed.`
+      : 'The live camera image was refreshed.';
 
-  const key: NotificationChannelKey =
-    notificationType === 'push' ? 'push' : 'toast';
+    const key: NotificationChannelKey =
+      notificationType === 'push' ? 'push' : 'toast';
 
-  notificationStrategies[key](message, showToast);
-};
+    notificationStrategies[key](message, showToast);
+  };
 
 
 
-const handleCameraReloadClick = async () => {
-  if (!selectedCamera) return;
+  const handleCameraReloadClick = async () => {
+    if (!selectedCamera) return;
 
-  await loadCameraImage(selectedCamera);
+    await loadCameraImage(selectedCamera);
 
-  const station = cameraStations.find((s) =>
-    s.presets.some((p) => p.id === selectedCamera)
-  );
-
-  if (station) {
-    const regionFromCamera = getFinnishRegionForCoordinates(station.lat, station.lon);
-    await fetchNearestWeatherStation(
-      station.lat,
-      station.lon,
-      regionFromCamera || undefined
+    const station = cameraStations.find((s) =>
+      s.presets.some((p) => p.id === selectedCamera)
     );
-  }
 
-  // Notification behavior is now handled by the strategy:
-  sendCameraUpdateNotification();
-};
+    if (station) {
+      const regionFromCamera = getFinnishRegionForCoordinates(station.lat, station.lon);
+      await fetchNearestWeatherStation(
+        station.lat,
+        station.lon,
+        regionFromCamera || undefined
+      );
+    }
+
+    // Notification behavior is now handled by the strategy:
+    sendCameraUpdateNotification();
+  };
 
 
   const getWeatherCondition = (code: number): string => {
@@ -910,19 +859,17 @@ const handleCameraReloadClick = async () => {
   useEffect(() => {
     if (!detectedCondition) return;
 
-    setLastDetectedCondition((prev) => {
-      if (prev !== detectedCondition) {
-        if (prev) {
-          showToast(
-            `Detected road condition near ${nearestWeatherStation?.name || 'the selected camera'
-            } updated: ${detectedCondition}.`,
-            'info'
-          );
-        }
-        return detectedCondition;
+    if (lastDetectedCondition !== detectedCondition) {
+      if (lastDetectedCondition) {
+        showToast(
+          `Detected road condition near ${nearestWeatherStation?.name || 'the selected camera'
+          } updated: ${detectedCondition}.`,
+          'info'
+        );
       }
-      return prev;
-    });
+      setLastDetectedCondition(detectedCondition);
+    }
+    setLastDetectedCondition(lastDetectedCondition);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detectedCondition]);
 
@@ -970,17 +917,17 @@ const handleCameraReloadClick = async () => {
   return (
     <div
       className={`min-h-screen w-full px-4 py-6 sm:px-6 lg:px-10 ${theme === 'dark'
-          ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
-          : 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300'
+        ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950'
+        : 'bg-gradient-to-br from-slate-100 via-slate-200 to-slate-300'
         }`}
     >
       {toast && (
         <div
           className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border shadow-lg text-sm ${toast.type === 'success'
-              ? 'bg-emerald-600/90 border-emerald-400 text-white'
-              : toast.type === 'warning'
-                ? 'bg-amber-500/90 border-amber-300 text-slate-950'
-                : 'bg-slate-800/95 border-slate-600 text-slate-50'
+            ? 'bg-emerald-600/90 border-emerald-400 text-white'
+            : toast.type === 'warning'
+              ? 'bg-amber-500/90 border-amber-300 text-slate-950'
+              : 'bg-slate-800/95 border-slate-600 text-slate-50'
             }`}
         >
           {toast.message}
@@ -1070,38 +1017,38 @@ const handleCameraReloadClick = async () => {
                     </h3>
                   </div>
                   <div className="flex items-center gap-2">
-  {roadType && (
-    <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-      {roadType}
-    </span>
-  )}
+                    {roadType && (
+                      <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                        {roadType}
+                      </span>
+                    )}
 
-  {/* Notification mode badge */}
-  <span
-    className={
-      "text-[10px] px-2 py-0.5 rounded-full border " +
-      (notificationType === "push"
-        ? "bg-emerald-500/10 border-emerald-400 text-emerald-300"
-        : "bg-slate-800 border-slate-600 text-slate-300")
-    }
-  >
-    {notificationType === "push" ? "Push: ON" : "Push: OFF"}
-  </span>
+                    {/* Notification mode badge */}
+                    <span
+                      className={
+                        "text-[10px] px-2 py-0.5 rounded-full border " +
+                        (notificationType === "push"
+                          ? "bg-emerald-500/10 border-emerald-400 text-emerald-300"
+                          : "bg-slate-800 border-slate-600 text-slate-300")
+                      }
+                    >
+                      {notificationType === "push" ? "Push: ON" : "Push: OFF"}
+                    </span>
 
-  <button
-    type="button"
-    onClick={handleCameraReloadClick}
-    className="text-[11px] px-3 py-1 rounded-full bg-slate-800 border border-slate-600 
+                    <button
+                      type="button"
+                      onClick={handleCameraReloadClick}
+                      className="text-[11px] px-3 py-1 rounded-full bg-slate-800 border border-slate-600 
        text-slate-100 hover:bg-slate-700 hover:border-sky-500 
        flex items-center gap-1 transition"
-    disabled={!selectedCamera || cameraLoading}
-  >
-    {cameraLoading && (
-      <Loader className="w-3 h-3 animate-spin text-slate-200" />
-    )}
-    <span>Reload</span>
-  </button>
-</div>
+                      disabled={!selectedCamera || cameraLoading}
+                    >
+                      {cameraLoading && (
+                        <Loader className="w-3 h-3 animate-spin text-slate-200" />
+                      )}
+                      <span>Reload</span>
+                    </button>
+                  </div>
 
                 </div>
 
@@ -1444,8 +1391,8 @@ const handleCameraReloadClick = async () => {
                         <div
                           key={index}
                           className={`relative border rounded-xl p-3 flex flex-col items-center ${isNow
-                              ? 'border-emerald-400 bg-emerald-500/10 shadow-lg'
-                              : 'border-slate-800 bg-slate-900/80'
+                            ? 'border-emerald-400 bg-emerald-500/10 shadow-lg'
+                            : 'border-slate-800 bg-slate-900/80'
                             }`}
                         >
                           {isNow && (
@@ -1563,13 +1510,13 @@ const handleCameraReloadClick = async () => {
                       conditions
                     </span>
                     <span className="text-xs text-slate-500">
-  Notification mode:&nbsp;
-  <span className="font-semibold text-slate-100">
-    {notificationType === "push"
-      ? "Push On (browser + in-dashboard)"
-      : "Push Off (in-dashboard only)"}
-  </span>
-</span>
+                      Notification mode:&nbsp;
+                      <span className="font-semibold text-slate-100">
+                        {notificationType === "push"
+                          ? "Push On (browser + in-dashboard)"
+                          : "Push Off (in-dashboard only)"}
+                      </span>
+                    </span>
 
                   </div>
 
@@ -1620,10 +1567,10 @@ const handleCameraReloadClick = async () => {
                         <div className="flex items-center gap-2">
                           <div
                             className={`w-2.5 h-2.5 rounded-full ${alert.color === 'red'
-                                ? 'bg-rose-500'
-                                : alert.color === 'green'
-                                  ? 'bg-emerald-400'
-                                  : 'bg-amber-400'
+                              ? 'bg-rose-500'
+                              : alert.color === 'green'
+                                ? 'bg-emerald-400'
+                                : 'bg-amber-400'
                               }`}
                           ></div>
                           <span className="text-xs uppercase tracking-wide text-slate-200">
