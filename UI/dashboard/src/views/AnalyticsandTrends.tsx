@@ -37,7 +37,7 @@ interface RouteLocation {
 
 type DepartureChoice = 'now' | 'plus1' | 'plus2';
 
-const estimateFriction = (tempC: number, precipMm: number): number => {
+export const estimateFriction = (tempC: number, precipMm: number): number => {
   if (tempC <= -10) return 4.1; 
   if (tempC <= 0 && precipMm > 0) return 4.2; 
   if (tempC <= 0) return 4.3; 
@@ -46,7 +46,7 @@ const estimateFriction = (tempC: number, precipMm: number): number => {
   return 4.9; 
 };
 
-const estimateTrafficImpact = (tempC: number, precipMm: number): number => {
+export const estimateTrafficImpact = (tempC: number, precipMm: number): number => {
 
   let base = 5.0;
   if (precipMm > 2) base -= 0.4;
