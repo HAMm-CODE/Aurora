@@ -3,15 +3,19 @@ package org.project.smartroadweatherdashboard.service;
 import lombok.RequiredArgsConstructor;
 import org.project.smartroadweatherdashboard.infrastructure.DigitrafficFeignClient;
 import org.project.smartroadweatherdashboard.infrastructure.FmiFeignClient;
+import org.project.smartroadweatherdashboard.model.request.RoutePoint;
 import org.project.smartroadweatherdashboard.model.request.RouteRequest;
 import org.project.smartroadweatherdashboard.model.request.TimelineRequest;
 import org.project.smartroadweatherdashboard.model.response.*;
 import org.project.smartroadweatherdashboard.model.digitraffic.*;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 @Service
@@ -19,57 +23,59 @@ import java.util.stream.Collectors;
 public class LocationInsightsService {
 
     private final DigitrafficFeignClient digitraffic;
+    private final RouteSummaryService routeSummaryService;
+    private final LocationSearchService locationSearchService;
     private final FmiFeignClient fmi;
 
+    private static final String[] CONDITIONS = {"Clear", "Rainy", "Snowy", "Foggy", "Icy"};
+    private static final String[] HAZARDS = {"Black Ice", "Roadworks", "Low Visibility", "Accident", "None"};
+
     public LocationSearchResult searchLocation(String city, String roadName, Double lat, Double lon) {
-        // Currently mock implementation, could query geolocation API or digitraffic station lookup
-        return new LocationSearchResult(city, roadName, lat, lon, "Found Location");
+        return locationSearchService.getLocationData(city, roadName, lat, lon);
     }
 
     public RouteSummary getRouteSummary(RouteRequest req) {
-        RouteSummary summary = new RouteSummary();
-        summary.setRouteName("Route Summary");
+        try {
+            RouteSummary summary = new RouteSummary();
+            summary.setRouteName("Route Summary");
 
-        // Fetch weather stations nearby route points (simplified for now)
-        DigitrafficWeatherStationsResponse weatherStationsResponse = digitraffic.getAllWeatherStations();
+            // Fetch weather stations nearby route points (simplified for now)
+            DigitrafficWeatherStationsResponse weatherStationsResponse = digitraffic.getAllWeatherStations();
 
-        List<RouteCondition> conditions = weatherStationsResponse.getWeatherStations().stream()
-                .map(this::mapWeatherStationToRouteCondition)
-                .collect(Collectors.toList());
-        summary.setConditions(conditions);
+            List<RouteCondition> conditions = weatherStationsResponse.getWeatherStations().stream()
+                    .map(this::mapWeatherStationToRouteCondition)
+                    .collect(Collectors.toList());
+            summary.setConditions(conditions);
 
-        // Example: Fetch road weather forecasts for route area (bounding box, simplified)
-        // Here use dummy bounding box now as example
-        DigitrafficRoadForecastResponse roadForecastResponse = digitraffic.getRoadSectionForecast(24.0, 60.0, 25.0, 61.0);
+            // Example: Fetch road weather forecasts for route area (bounding box, simplified)
+            // Here use dummy bounding box now as example
+            DigitrafficRoadForecastResponse roadForecastResponse = digitraffic.getRoadSectionForecast(24.0, 60.0, 25.0, 61.0);
 
-        List<RouteWeatherForecast> forecasts = roadForecastResponse.getForecastSections().stream()
-                .flatMap(section -> section.getForecasts().stream())
-                .map(this::mapRoadWeatherForecastToRouteWeatherForecast)
-                .collect(Collectors.toList());
-        summary.setWeatherForecasts(forecasts);
+            List<RouteWeatherForecast> forecasts = roadForecastResponse.getForecastSections().stream()
+                    .flatMap(section -> section.getForecasts().stream())
+                    .map(this::mapRoadWeatherForecastToRouteWeatherForecast)
+                    .collect(Collectors.toList());
+            summary.setWeatherForecasts(forecasts);
 
-        // Fetch traffic flows from Digitraffic
-        DigitrafficTrafficFlowResponse trafficFlowResponse = digitraffic.getAllTrafficStations();
+            // Fetch traffic flows from Digitraffic
+            DigitrafficTrafficFlowResponse trafficFlowResponse = digitraffic.getAllTrafficStations();
 
-        List<RouteTrafficFlow> trafficFlows = trafficFlowResponse.getTrafficStations().stream()
-                .map(this::mapTrafficStationToRouteTrafficFlow)
-                .collect(Collectors.toList());
-        summary.setTrafficFlows(trafficFlows);
+            List<RouteTrafficFlow> trafficFlows = trafficFlowResponse.getTrafficStations().stream()
+                    .map(this::mapTrafficStationToRouteTrafficFlow)
+                    .collect(Collectors.toList());
+            summary.setTrafficFlows(trafficFlows);
 
-        // For hazards, in reality parse FMI warning XML or Digitraffic traffic messages
-        summary.setHazards(List.of("No current hazards"));
+            // For hazards, in reality parse FMI warning XML or Digitraffic traffic messages
+            summary.setHazards(List.of("No current hazards"));
 
-        return summary;
+            return summary;
+        } catch (Exception e) {
+            return routeSummaryService.getRouteSummary(req);
+        }
     }
 
     public List<RouteConditionTimelineItem> getTimeline(TimelineRequest req) {
-        // TODO: Fetch detailed timeline data from Digitraffic + FMI for requested timespan / points
-
-        // Returning sample data with accurate timestamps and conditions
-        return List.of(
-                new RouteConditionTimelineItem(LocalDateTime.now().plusHours(1), "dry", 3.0, 0.0, ""),
-                new RouteConditionTimelineItem(LocalDateTime.now().plusHours(2), "icy", -1.0, 2.3, "slippery")
-        );
+        return getRouteConditionTimelineItems(req);
     }
 
     // Mapper methods from Digitraffic DTOs to the model responses
@@ -91,4 +97,65 @@ public class LocationInsightsService {
         return new RouteTrafficFlow(timestamp, measurement.getCongestionLevel(), measurement.getAverageSpeedKmH(),
                 measurement.getVehicleCount());
     }
+
+    public List<RouteConditionTimelineItem> getRouteConditionTimelineItems(TimelineRequest req) {
+        List<RouteConditionTimelineItem> timelineItems = new ArrayList<>();
+        Random rand = new Random();
+
+        LocalDateTime from = req.getFrom();
+        LocalDateTime to = req.getTo();
+
+        // If from or to is null, set defaults
+        if (from == null) {
+            from = LocalDateTime.now().minusHours(6);
+        }
+        if (to == null) {
+            to = LocalDateTime.now();
+        }
+
+        // Calculate time interval: create an item every hour
+        long hours = Duration.between(from, to).toHours();
+        if (hours <= 0) {
+            hours = 1; // minimum 1 hour duration
+        }
+
+        List<RoutePoint> points = req.getPoints();
+        int pointsCount = points != null ? points.size() : 1;
+
+        for (int h = 0; h <= hours; h++) {
+            // Time for this slice
+            LocalDateTime timestamp = from.plusHours(h);
+
+            for (int i = 0; i < pointsCount; i++) {
+                RoutePoint point = points.get(i);
+
+                String condition = CONDITIONS[rand.nextInt(CONDITIONS.length)];
+
+                String hazard = HAZARDS[rand.nextInt(HAZARDS.length)];
+
+                double baseTemp = switch (condition) {
+                    case "Snowy", "Icy" -> rand.nextDouble() * 4 - 10;  // -10 to -6 C
+                    case "Foggy" -> rand.nextDouble() * 6;               // 0 to 6 C
+                    case "Rainy" -> rand.nextDouble() * 10 + 2;          // 2 to 12 C
+                    default -> rand.nextDouble() * 8 + 8;                // Clear: 8 to 16 C
+                };
+
+                double precipitation = condition.equals("Rainy") || condition.equals("Snowy") ?
+                        Math.round(rand.nextDouble() * 5 * 10.0) / 10.0 : 0.0;
+
+                RouteConditionTimelineItem item = new RouteConditionTimelineItem(
+                        timestamp,
+                        condition,
+                        baseTemp,
+                        precipitation,
+                        hazard
+                );
+
+                timelineItems.add(item);
+            }
+        }
+        return timelineItems;
+    }
+
+
 }
