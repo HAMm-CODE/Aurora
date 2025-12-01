@@ -10,21 +10,22 @@ import {
 } from 'recharts';
 import { useSettings } from './SettingsContext';
 import {
-  FrictionPoint, 
-  TrafficPoint, 
-  ForecastHour, 
+  FrictionPoint,
+  TrafficPoint,
+  ForecastHour,
   RouteLocation,
-  DepartureChoice
+  DepartureChoice,
+  KitkaSensorResponse
 } from '../types/AnalyticsAndTrends'
 import { useAnalyticsState } from '../redux/storeHooks';
 
 export const estimateFriction = (tempC: number, precipMm: number): number => {
-  if (tempC <= -10) return 4.1; 
-  if (tempC <= 0 && precipMm > 0) return 4.2; 
-  if (tempC <= 0) return 4.3; 
-  if (precipMm > 2) return 4.4; 
-  if (precipMm > 0) return 4.6; 
-  return 4.9; 
+  if (tempC <= -10) return 4.1;
+  if (tempC <= 0 && precipMm > 0) return 4.2;
+  if (tempC <= 0) return 4.3;
+  if (precipMm > 2) return 4.4;
+  if (precipMm > 0) return 4.6;
+  return 4.9;
 };
 
 export const estimateTrafficImpact = (tempC: number, precipMm: number): number => {
@@ -35,15 +36,73 @@ export const estimateTrafficImpact = (tempC: number, precipMm: number): number =
   if (tempC < -10) base -= 0.3;
   if (tempC < 0 && precipMm > 0) base -= 0.2;
 
- 
+
   return Math.max(4.0, Math.min(5.5, base));
+};
+
+/**
+ * Transforms KITKA sensor data from backend API format to chart-ready format.
+ * Converts ISO8601 timestamps to time labels and extracts friction values.
+ * 
+ * @param kitkaResponse - The response from /api/analytics/stations/{stationId}/kitka
+ * @param sensorIndex - Optional: which sensor to use if multiple exist (default: 0)
+ * @returns Array of FrictionPoint objects ready for Recharts plotting
+ */
+const transformKitkaDataToChartFormat = (
+  kitkaResponse: KitkaSensorResponse,
+  sensorIndex: number = 0
+): FrictionPoint[] => {
+  if (!kitkaResponse?.kitkaSensors || kitkaResponse.kitkaSensors.length === 0) {
+    return [];
+  }
+
+  const sensor = kitkaResponse.kitkaSensors[sensorIndex];
+  if (!sensor?.history || sensor.history.length === 0) {
+    return [];
+  }
+
+  return sensor.history.map((entry) => {
+    // Convert ISO8601 timestamp to time label (HH:MM format)
+    const date = new Date(entry.time);
+    const timeLabel = date.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    return {
+      timeLabel,
+      friction: entry.value, // Real friction value from KITKA sensor
+    };
+  });
+};
+
+/**
+ * Fetches KITKA sensor data for a specific station from the backend API.
+ * 
+ * @param stationId - The station ID to fetch KITKA data for
+ * @returns Promise with KitkaSensorResponse or null if error
+ */
+const fetchKitkaSensorData = async (
+  stationId: string
+): Promise<KitkaSensorResponse | null> => {
+  try {
+    const response = await fetch(`http://localhost:8080/api/analytics/stations/${stationId}/kitka`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch KITKA data: ${response.statusText}`);
+    }
+    const data: KitkaSensorResponse = await response.json();
+    return data;
+  } catch (error) {
+    console.error('Error fetching KITKA sensor data:', error);
+    return null;
+  }
 };
 
 
 const fetchForecastSeries = async (lat: number, lon: number): Promise<ForecastHour[]> => {
   const res = await fetch(
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      `&hourly=temperature_2m,precipitation&timezone=auto&forecast_days=1`
+    `&hourly=temperature_2m,precipitation&timezone=auto&forecast_days=1`
   );
 
   if (!res.ok) {
@@ -58,12 +117,12 @@ const fetchForecastSeries = async (lat: number, lon: number): Promise<ForecastHo
 
 
   const now = new Date();
-  const nowHourIsoPrefix = now.toISOString().slice(0, 13); 
+  const nowHourIsoPrefix = now.toISOString().slice(0, 13);
   let startIndex = times.findIndex((t) => t.startsWith(nowHourIsoPrefix));
   if (startIndex === -1) startIndex = 0;
 
   const result: ForecastHour[] = [];
-  const maxPoints = 7; 
+  const maxPoints = 7;
 
   for (let i = 0; i < maxPoints; i++) {
     const idx = startIndex + i;
@@ -268,7 +327,7 @@ const AnalyticsandTrends: React.FC = () => {
     const frictionScore = (frictionFrom + frictionTo) / 2;
     const trafficScore = (volumeFrom + volumeTo) / 2;
 
-    const riskValue = 10 - (frictionScore + trafficScore); 
+    const riskValue = 10 - (frictionScore + trafficScore);
 
     let riskLabel: 'Low' | 'Medium' | 'High';
     let suggestion: string;
@@ -297,54 +356,48 @@ const AnalyticsandTrends: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen w-full px-4 sm:px-6 lg:px-10 py-4 transition-colors duration-500 text-[15px] sm:text-base ${
-        theme === 'dark'
-          ? 'bg-gradient-to-br from-gray-900 via-gray-900 to-gray-800'
-          : 'bg-gradient-to-br from-gray-100 via-gray-200 to-gray-300'
-      }`}
+      className={`min-h-screen w-full px-4 sm:px-6 lg:px-10 py-4 transition-colors duration-500 text-[15px] sm:text-base ${theme === 'dark'
+        ? 'bg-gradient-to-br from-gray-900 via-gray-900 to-gray-800'
+        : 'bg-gradient-to-br from-gray-100 via-gray-200 to-gray-300'
+        }`}
     >
       <div className="w-full max-w-[1400px] mx-auto space-y-4">
         <div className="mb-1">
           <h1
-            className={`text-2xl sm:text-3xl font-semibold ${
-              theme === 'dark' ? 'text-gray-100' : 'text-gray-900'
-            }`}
+            className={`text-2xl sm:text-3xl font-semibold ${theme === 'dark' ? 'text-gray-100' : 'text-gray-900'
+              }`}
           >
             Analytics & Route Prediction
           </h1>
           <p
-            className={`mt-1 text-sm ${
-              theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-            }`}
+            className={`mt-1 text-sm ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+              }`}
           >
             Compare two Finnish road weather stations and see how live weather affects
             friction, traffic, and a simple risk estimate for your departure time.
           </p>
         </div>
 
-   
+
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.8fr)_minmax(0,1.2fr)] gap-5 xl:gap-7">
           <div
-            className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 h-full ${
-              theme === 'dark'
-                ? 'bg-gray-800'
-                : 'bg-gray-100/80 backdrop-blur-sm'
-            }`}
+            className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 h-full ${theme === 'dark'
+              ? 'bg-gray-800'
+              : 'bg-gray-100/80 backdrop-blur-sm'
+              }`}
           >
             {locationEnabled ? (
               <>
                 <div className="mb-6 sm:mb-7">
                   <h3
-                    className={`text-base sm:text-lg font-semibold mb-3 sm:mb-3.5 ${
-                      theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
-                    }`}
+                    className={`text-base sm:text-lg font-semibold mb-3 sm:mb-3.5 ${theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
+                      }`}
                   >
                     Road Friction vs Time ({temperatureLabelUnit}-based forecast)
                   </h3>
                   <p
-                    className={`text-xs sm:text-[13px] mb-2.5 ${
-                      theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-                    }`}
+                    className={`text-xs sm:text-[13px] mb-2.5 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+                      }`}
                   >
                     Each line shows an estimated friction level for the next hours,
                     computed from live temperature and precipitation forecasts along your
@@ -352,17 +405,15 @@ const AnalyticsandTrends: React.FC = () => {
                   </p>
 
                   <div
-                    className={`rounded-xl p-3 sm:p-4 ${
-                      theme === 'dark'
-                        ? 'bg-gradient-to-br from-blue-900/30 to-indigo-900/30'
-                        : 'bg-gradient-to-br from-blue-50 to-indigo-50'
-                    }`}
+                    className={`rounded-xl p-3 sm:p-4 ${theme === 'dark'
+                      ? 'bg-gradient-to-br from-blue-900/30 to-indigo-900/30'
+                      : 'bg-gradient-to-br from-blue-50 to-indigo-50'
+                      }`}
                   >
                     {chartsLoading ? (
                       <div
-                        className={`py-10 text-center text-sm ${
-                          theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                        }`}
+                        className={`py-10 text-center text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                          }`}
                       >
                         Loading live forecast for {fromLabel} → {toLabel}…
                       </div>
@@ -372,9 +423,8 @@ const AnalyticsandTrends: React.FC = () => {
                       </div>
                     ) : frictionData.length === 0 ? (
                       <div
-                        className={`py-6 text-center text-sm ${
-                          theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                        }`}
+                        className={`py-6 text-center text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                          }`}
                       >
                         No forecast points available for this route.
                       </div>
@@ -423,9 +473,8 @@ const AnalyticsandTrends: React.FC = () => {
                             contentStyle={{
                               backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
                               color: theme === 'dark' ? '#f3f4f6' : '#111827',
-                              border: `1px solid ${
-                                theme === 'dark' ? '#374151' : '#e5e7eb'
-                              }`,
+                              border: `1px solid ${theme === 'dark' ? '#374151' : '#e5e7eb'
+                                }`,
                               borderRadius: '8px',
                               boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
                             }}
@@ -456,33 +505,29 @@ const AnalyticsandTrends: React.FC = () => {
 
                 <div>
                   <h3
-                    className={`text-base sm:text-lg font-semibold mb-3 sm:mb-3.5 ${
-                      theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
-                    }`}
+                    className={`text-base sm:text-lg font-semibold mb-3 sm:mb-3.5 ${theme === 'dark' ? 'text-gray-200' : 'text-gray-700'
+                      }`}
                   >
                     Traffic Volume vs Time (weather impact)
                   </h3>
                   <p
-                    className={`text-xs sm:text-[13px] mb-2.5 ${
-                      theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
-                    }`}
+                    className={`text-xs sm:text-[13px] mb-2.5 ${theme === 'dark' ? 'text-gray-400' : 'text-gray-600'
+                      }`}
                   >
                     This chart uses a simple approximation: heavier rain, snow, and very
                     low temperatures slightly reduce the “effective” traffic volume along
                     the route.
                   </p>
                   <div
-                    className={`rounded-xl p-3 sm:p-4 ${
-                      theme === 'dark'
-                        ? 'bg-gradient-to-br from-purple-900/30 to-pink-900/30'
-                        : 'bg-gradient-to-br from-purple-50 to-pink-50'
-                    }`}
+                    className={`rounded-xl p-3 sm:p-4 ${theme === 'dark'
+                      ? 'bg-gradient-to-br from-purple-900/30 to-pink-900/30'
+                      : 'bg-gradient-to-br from-purple-50 to-pink-50'
+                      }`}
                   >
                     {chartsLoading ? (
                       <div
-                        className={`py-8 text-center text-sm ${
-                          theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                        }`}
+                        className={`py-8 text-center text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                          }`}
                       >
                         Updating traffic impact using live weather…
                       </div>
@@ -492,9 +537,8 @@ const AnalyticsandTrends: React.FC = () => {
                       </div>
                     ) : trafficData.length === 0 ? (
                       <div
-                        className={`py-6 text-center text-sm ${
-                          theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                        }`}
+                        className={`py-6 text-center text-sm ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                          }`}
                       >
                         No traffic impact data available for this route.
                       </div>
@@ -543,9 +587,8 @@ const AnalyticsandTrends: React.FC = () => {
                             contentStyle={{
                               backgroundColor: theme === 'dark' ? '#1f2937' : 'white',
                               color: theme === 'dark' ? '#f3f4f6' : '#111827',
-                              border: `1px solid ${
-                                theme === 'dark' ? '#374151' : '#e5e7eb'
-                              }`,
+                              border: `1px solid ${theme === 'dark' ? '#374151' : '#e5e7eb'
+                                }`,
                               borderRadius: '8px',
                               boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
                             }}
@@ -577,25 +620,22 @@ const AnalyticsandTrends: React.FC = () => {
             ) : (
               <div className="flex flex-col h-full justify-center items-center text-center gap-3">
                 <h2
-                  className={`text-xl sm:text-2xl font-bold ${
-                    theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
-                  }`}
+                  className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
+                    }`}
                 >
                   Analytics and Trends are disabled
                 </h2>
                 <p
-                  className={`text-sm max-w-md ${
-                    theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                  }`}
+                  className={`text-sm max-w-md ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                    }`}
                 >
                   To view route-based analytics, live friction/traffic charts, and route
                   prediction, turn <span className="font-semibold">Location</span> ON in
                   the Settings modal in the header.
                 </p>
                 <p
-                  className={`text-xs ${
-                    theme === 'dark' ? 'text-gray-500' : 'text-gray-500'
-                  }`}
+                  className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-gray-500'
+                    }`}
                 >
                   This keeps the prototype consistent with the main dashboard: we only
                   show context-aware analytics when location usage is explicitly enabled.
@@ -605,41 +645,36 @@ const AnalyticsandTrends: React.FC = () => {
           </div>
 
           <div
-            className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 h-full ${
-              theme === 'dark'
-                ? 'bg-gray-800'
-                : 'bg-gray-100/80 backdrop-blur-sm'
-            }`}
+            className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 h-full ${theme === 'dark'
+              ? 'bg-gray-800'
+              : 'bg-gray-100/80 backdrop-blur-sm'
+              }`}
           >
             {locationEnabled ? (
               <>
                 <h2
-                  className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-4 ${
-                    theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
-                  }`}
+                  className={`text-xl sm:text-2xl font-bold mb-4 sm:mb-4 ${theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
+                    }`}
                 >
                   Route selection
                 </h2>
 
                 <div
-                  className={`mb-5 rounded-2xl border px-4 py-4 sm:px-5 sm:py-4 flex flex-col gap-3 ${
-                    theme === 'dark'
-                      ? 'bg-gradient-to-r from-slate-900/70 via-slate-800/80 to-slate-900/70 border-slate-700'
-                      : 'bg-gradient-to-r from-white via-slate-100 to-white border-slate-200'
-                  }`}
+                  className={`mb-5 rounded-2xl border px-4 py-4 sm:px-5 sm:py-4 flex flex-col gap-3 ${theme === 'dark'
+                    ? 'bg-gradient-to-r from-slate-900/70 via-slate-800/80 to-slate-900/70 border-slate-700'
+                    : 'bg-gradient-to-r from-white via-slate-100 to-white border-slate-200'
+                    }`}
                 >
                   <div className="flex-1">
                     <h3
-                      className={`text-sm sm:text-base font-semibold mb-1 ${
-                        theme === 'dark' ? 'text-slate-50' : 'text-slate-800'
-                      }`}
+                      className={`text-sm sm:text-base font-semibold mb-1 ${theme === 'dark' ? 'text-slate-50' : 'text-slate-800'
+                        }`}
                     >
                       Route prediction
                     </h3>
                     <p
-                      className={`text-xs sm:text-[13px] ${
-                        theme === 'dark' ? 'text-slate-400' : 'text-slate-600'
-                      }`}
+                      className={`text-xs sm:text-[13px] ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'
+                        }`}
                     >
                       Based on the selected <span className="font-semibold">From</span> and{' '}
                       <span className="font-semibold">To</span> stations and the chosen
@@ -651,9 +686,8 @@ const AnalyticsandTrends: React.FC = () => {
                   <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
                     <div>
                       <label
-                        className={`block text-xs font-medium mb-1 ${
-                          theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
-                        }`}
+                        className={`block text-xs font-medium mb-1 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
+                          }`}
                       >
                         Departure window
                       </label>
@@ -661,39 +695,36 @@ const AnalyticsandTrends: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setDepartureChoice('now')}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
-                            departureChoice === 'now'
-                              ? 'bg-emerald-600 text-white border-emerald-500'
-                              : theme === 'dark'
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border ${departureChoice === 'now'
+                            ? 'bg-emerald-600 text-white border-emerald-500'
+                            : theme === 'dark'
                               ? 'bg-slate-800 text-slate-200 border-slate-600'
                               : 'bg-white text-slate-700 border-slate-300'
-                          }`}
+                            }`}
                         >
                           Now
                         </button>
                         <button
                           type="button"
                           onClick={() => setDepartureChoice('plus1')}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
-                            departureChoice === 'plus1'
-                              ? 'bg-emerald-600 text-white border-emerald-500'
-                              : theme === 'dark'
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border ${departureChoice === 'plus1'
+                            ? 'bg-emerald-600 text-white border-emerald-500'
+                            : theme === 'dark'
                               ? 'bg-slate-800 text-slate-200 border-slate-600'
                               : 'bg-white text-slate-700 border-slate-300'
-                          }`}
+                            }`}
                         >
                           +1 hour
                         </button>
                         <button
                           type="button"
                           onClick={() => setDepartureChoice('plus2')}
-                          className={`px-3 py-1.5 rounded-full text-xs font-medium border ${
-                            departureChoice === 'plus2'
-                              ? 'bg-emerald-600 text-white border-emerald-500'
-                              : theme === 'dark'
+                          className={`px-3 py-1.5 rounded-full text-xs font-medium border ${departureChoice === 'plus2'
+                            ? 'bg-emerald-600 text-white border-emerald-500'
+                            : theme === 'dark'
                               ? 'bg-slate-800 text-slate-200 border-slate-600'
                               : 'bg-white text-slate-700 border-slate-300'
-                          }`}
+                            }`}
                         >
                           +2 hours
                         </button>
@@ -702,27 +733,24 @@ const AnalyticsandTrends: React.FC = () => {
 
                     <div className="min-w-[200px]">
                       <p
-                        className={`text-xs uppercase tracking-wide mb-0.5 ${
-                          theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
-                        }`}
+                        className={`text-xs uppercase tracking-wide mb-0.5 ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
+                          }`}
                       >
                         Risk level
                       </p>
                       <p
-                        className={`text-sm font-semibold ${
-                          prediction.riskLabel === 'High'
-                            ? 'text-rose-500'
-                            : prediction.riskLabel === 'Medium'
+                        className={`text-sm font-semibold ${prediction.riskLabel === 'High'
+                          ? 'text-rose-500'
+                          : prediction.riskLabel === 'Medium'
                             ? 'text-amber-500'
                             : 'text-emerald-600'
-                        }`}
+                          }`}
                       >
                         {prediction.riskLabel}
                       </p>
                       <p
-                        className={`mt-1 text-xs ${
-                          theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
-                        }`}
+                        className={`mt-1 text-xs ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
+                          }`}
                       >
                         {prediction.suggestion}
                       </p>
@@ -730,32 +758,28 @@ const AnalyticsandTrends: React.FC = () => {
                   </div>
 
                   <p
-                    className={`mt-1 text-[11px] ${
-                      theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
-                    }`}
+                    className={`mt-1 text-[11px] ${theme === 'dark' ? 'text-slate-400' : 'text-slate-500'
+                      }`}
                   >
                     {prediction.detail}
                   </p>
                 </div>
 
                 <div
-                  className={`mb-4 rounded-xl border px-4 py-4 sm:px-5 sm:py-4 ${
-                    theme === 'dark'
-                      ? 'bg-slate-900/70 border-slate-700'
-                      : 'bg-white border-slate-200'
-                  }`}
+                  className={`mb-4 rounded-xl border px-4 py-4 sm:px-5 sm:py-4 ${theme === 'dark'
+                    ? 'bg-slate-900/70 border-slate-700'
+                    : 'bg-white border-slate-200'
+                    }`}
                 >
                   <h3
-                    className={`text-sm sm:text-base font-semibold mb-2 ${
-                      theme === 'dark' ? 'text-slate-50' : 'text-slate-800'
-                    }`}
+                    className={`text-sm sm:text-base font-semibold mb-2 ${theme === 'dark' ? 'text-slate-50' : 'text-slate-800'
+                      }`}
                   >
                     How this prediction works
                   </h3>
                   <ol
-                    className={`list-decimal ml-4 text-xs sm:text-[13px] space-y-1 ${
-                      theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
-                    }`}
+                    className={`list-decimal ml-4 text-xs sm:text-[13px] space-y-1 ${theme === 'dark' ? 'text-slate-300' : 'text-slate-700'
+                      }`}
                   >
                     <li>
                       <span className="font-semibold">From</span> and{' '}
@@ -790,9 +814,8 @@ const AnalyticsandTrends: React.FC = () => {
                 <div className="flex flex-col gap-4">
                   <div>
                     <label
-                      className={`block text-xs font-medium mb-1 ${
-                        theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                      }`}
+                      className={`block text-xs font-medium mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                        }`}
                     >
                       From station
                     </label>
@@ -800,11 +823,10 @@ const AnalyticsandTrends: React.FC = () => {
                       value={fromLocationId}
                       onChange={(e) => setFromLocationId(e.target.value)}
                       disabled={locationsLoading || routeLocations.length === 0}
-                      className={`w-full px-3 py-2 rounded-lg border text-sm ${
-                        theme === 'dark'
-                          ? 'bg-gray-700 border-gray-600 text-gray-100'
-                          : 'bg-white border-gray-300 text-gray-900'
-                      }`}
+                      className={`w-full px-3 py-2 rounded-lg border text-sm ${theme === 'dark'
+                        ? 'bg-gray-700 border-gray-600 text-gray-100'
+                        : 'bg-white border-gray-300 text-gray-900'
+                        }`}
                     >
                       {locationsLoading && <option>Loading locations…</option>}
                       {!locationsLoading && routeLocations.length === 0 && (
@@ -822,9 +844,8 @@ const AnalyticsandTrends: React.FC = () => {
 
                   <div>
                     <label
-                      className={`block text-xs font-medium mb-1 ${
-                        theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                      }`}
+                      className={`block text-xs font-medium mb-1 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                        }`}
                     >
                       To station
                     </label>
@@ -832,11 +853,10 @@ const AnalyticsandTrends: React.FC = () => {
                       value={toLocationId}
                       onChange={(e) => setToLocationId(e.target.value)}
                       disabled={locationsLoading || routeLocations.length === 0}
-                      className={`w-full px-3 py-2 rounded-lg border text-sm ${
-                        theme === 'dark'
-                          ? 'bg-gray-700 border-gray-600 text-gray-100'
-                          : 'bg-white border-gray-300 text-gray-900'
-                      }`}
+                      className={`w-full px-3 py-2 rounded-lg border text-sm ${theme === 'dark'
+                        ? 'bg-gray-700 border-gray-600 text-gray-100'
+                        : 'bg-white border-gray-300 text-gray-900'
+                        }`}
                     >
                       {locationsLoading && <option>Loading locations…</option>}
                       {!locationsLoading && routeLocations.length === 0 && (
@@ -857,11 +877,10 @@ const AnalyticsandTrends: React.FC = () => {
                   )}
 
                   <div
-                    className={`mt-2 rounded-lg px-3 py-2 text-[11px] ${
-                      theme === 'dark'
-                        ? 'bg-slate-900/70 text-slate-300 border border-slate-700'
-                        : 'bg-white text-slate-700 border border-slate-200'
-                    }`}
+                    className={`mt-2 rounded-lg px-3 py-2 text-[11px] ${theme === 'dark'
+                      ? 'bg-slate-900/70 text-slate-300 border border-slate-700'
+                      : 'bg-white text-slate-700 border border-slate-200'
+                      }`}
                   >
                     <p>
                       <span className="font-semibold">Info:</span> Try selecting two
@@ -875,16 +894,14 @@ const AnalyticsandTrends: React.FC = () => {
             ) : (
               <div className="flex flex-col h-full justify-center items-center text-center gap-3">
                 <h2
-                  className={`text-xl sm:text-2xl font-bold ${
-                    theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
-                  }`}
+                  className={`text-xl sm:text-2xl font-bold ${theme === 'dark' ? 'text-gray-100' : 'text-gray-800'
+                    }`}
                 >
                   Route selection hidden
                 </h2>
                 <p
-                  className={`text-sm max-w-md ${
-                    theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
-                  }`}
+                  className={`text-sm max-w-md ${theme === 'dark' ? 'text-gray-300' : 'text-gray-700'
+                    }`}
                 >
                   From / To station selection and the route explanation use live
                   geolocated data. To keep behaviour consistent with the main dashboard,
