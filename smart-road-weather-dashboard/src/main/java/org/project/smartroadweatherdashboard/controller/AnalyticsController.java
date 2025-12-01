@@ -1,6 +1,5 @@
 package org.project.smartroadweatherdashboard.controller;
 
-
 import lombok.RequiredArgsConstructor;
 import org.project.smartroadweatherdashboard.model.digitraffic.WeatherStationsFeatureCollection;
 import org.project.smartroadweatherdashboard.model.response.KitkaSensorResponse;
