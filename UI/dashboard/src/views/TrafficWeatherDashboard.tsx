@@ -374,7 +374,7 @@ const TrafficWeatherDashboard: React.FC = () => {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            recipient: 'navinduamerasinghe@gmail.com', // can be made configurable later
+            recipient: 'navinduamerasinghe@gmail.com',
             subject: 'Smart Road Weather Dashboard notification',
             body: message,
           }),
