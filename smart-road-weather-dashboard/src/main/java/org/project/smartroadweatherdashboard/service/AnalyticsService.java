@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.project.smartroadweatherdashboard.infrastructure.DigitrafficFeignClient;
 import org.project.smartroadweatherdashboard.model.digitraffic.SensorHistoryResponse;
 import org.project.smartroadweatherdashboard.model.digitraffic.StationDataResponse;
+import org.project.smartroadweatherdashboard.model.digitraffic.WeatherStationsFeatureCollection;
 import org.project.smartroadweatherdashboard.model.response.KitkaSensorResponse;
 import org.springframework.stereotype.Service;
 
@@ -111,5 +112,14 @@ public class AnalyticsService {
         String name = sensor.getName();
         return (shortName != null && shortName.toUpperCase().contains("KITKA"))
                 || (name != null && name.toUpperCase().contains("KITKA"));
+    }
+
+    /**
+     * Fetches all weather stations from Digitraffic API.
+     * 
+     * @return WeatherStationsFeatureCollection containing all weather stations
+     */
+    public WeatherStationsFeatureCollection getWeatherStations() {
+        return digitrafficClient.getWeatherStations();
     }
 }

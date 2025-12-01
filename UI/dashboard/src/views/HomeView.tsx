@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import Slider from "@mui/material/Slider";
 import SunnyIcon from '@mui/icons-material/Sunny';
 import AirIcon from '@mui/icons-material/Air';
-import CloudySnowingIcon from '@mui/icons-material/CloudySnowing';
+import WaterDropIcon from '@mui/icons-material/WaterDrop';
 import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import useAxios from '../hooks/useAxios';
@@ -21,9 +21,10 @@ const themeClass = {
      background: 'bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900',
      h1: 'text-gray-100',
      h2: 'text-gray-100',
-     text: 'text-gray-300',
+     text: 'text-gray-400',
      container: 'border border-slate-700 rounded-2xl bg-gradient-to-br from-gray-800 via-gray-900 to-gray-800',
      container2: 'border border-slate-700 bg-gray-900',
+     icon: "#9CA3AF"
   },
   light: {
     background: 'bg-gradient-to-br from-gray-300 via-gray-200 to-gray-300',
@@ -32,6 +33,7 @@ const themeClass = {
     text: 'text-gray-700',
     container: 'border border-slate-300 rounded-2xl bg-gray-200 backdrop-blur-sm',
     container2: 'border border-slate-300 bg-gray-200',
+    icon: "#374151"
   }
 }
 
@@ -129,31 +131,31 @@ const HomeView: React.FC = () => {
       <div className="flex w-full justify-between w-full h-[80%]">
         <div className="flex flex-col w-[75%] h-full justify-between">
           <div className="flex w-full justify-between h-[28%]">
-            <div className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-around w-[32%] ${themeClass[theme].container2}`}>
+            <div className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-around w-[32%] ${themeClass[theme].container2} ${themeClass[theme].text}`}>
               {weatherLoading && <CircularProgress />}
               {weatherError && errorText(weatherError)}
               {!weatherLoading && !weatherError && weatherData && <>
                 <span className="text-[20px] font-medium">Temperature</span>
-                <SunnyIcon sx={{ fontSize: 35 }}></SunnyIcon>
-                <span className="text-sm text-gray-600">{weatherData[0].temperature + " °C"}</span>
+                <SunnyIcon sx={{ fontSize: 35, color: themeClass[theme].icon }}></SunnyIcon>
+                <span className="text-sm">{weatherData[0].temperature + " °C"}</span>
               </>}
             </div>
-            <div className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-around w-[32%] ${themeClass[theme].container2}`}>
+            <div className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-around w-[32%] ${themeClass[theme].container2} ${themeClass[theme].text}`}>
               {weatherLoading && <CircularProgress />}
               {weatherError && errorText(weatherError)}
               {!weatherLoading && !weatherError && weatherData && <>
                 <span className="text-[20px] font-medium">Wind</span>
-                <AirIcon sx={{ fontSize: 35 }}></AirIcon>
-                <span className="text-sm text-gray-600">{weatherData[0].windSpeed}</span>
+                <AirIcon sx={{ fontSize: 35, color: themeClass[theme].icon }}></AirIcon>
+                <span className="text-sm">{weatherData[0].windSpeed}</span>
               </>}
             </div>
-            <div className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-around w-[32%] ${themeClass[theme].container2}`}>
+            <div className={`rounded-2xl shadow-lg p-5 sm:p-6 hover:shadow-xl transition-all duration-300 flex flex-col items-center justify-around w-[32%] ${themeClass[theme].container2} ${themeClass[theme].text}`}>
               {weatherLoading && <CircularProgress />}
               {weatherError && errorText(weatherError)}
               {!weatherLoading && !weatherError && weatherData && <>
                 <span className="text-[20px] font-medium">Precipitation</span>
-                <CloudySnowingIcon sx={{ fontSize: 35 }}></CloudySnowingIcon>
-                <span className="text-sm text-gray-600">{weatherData[0].precipitation}</span>
+                <WaterDropIcon sx={{ fontSize: 35, color: themeClass[theme].icon }}></WaterDropIcon>
+                <span className="text-sm">{weatherData[0].precipitation}</span>
               </>}
             </div>
           </div>
@@ -161,7 +163,7 @@ const HomeView: React.FC = () => {
             {mapLoading && <CircularProgress />}
             {mapError && errorText(mapError)}
             {!mapLoading && !mapError && <MapContainer
-              center={[60.192059, 24.945831]}
+              center={location}
               zoom={10}
               className="h-full w-full"
             >
@@ -220,6 +222,13 @@ const HomeView: React.FC = () => {
           max={24}
           step={1}
           marks={marks}
+          sx={{ 
+            color: themeClass[theme].icon,
+            '& .MuiSlider-markLabel': {
+                  color: themeClass[theme].icon,
+               }
+          
+          }}
         />
       </div>
     </div>

@@ -42,4 +42,7 @@ public interface DigitrafficFeignClient {
             @RequestParam("sensorId") String sensorId,
             @RequestParam("from") String from,
             @RequestParam("to") String to);
+
+    @GetMapping("/weather/v1/stations")
+    WeatherStationsFeatureCollection getWeatherStations();
 }
