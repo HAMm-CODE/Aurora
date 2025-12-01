@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 public class DigitrafficFeignConfig {
 
     @Bean
-    public RequestInterceptor digitrafficRequestInterceptor() {
+    public RequestInterceptor requestInterceptor() {
         return new RequestInterceptor() {
             @Override
             public void apply(RequestTemplate template) {
