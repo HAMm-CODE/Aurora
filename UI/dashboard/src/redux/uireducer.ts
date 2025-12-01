@@ -1,6 +1,6 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { RoadType } from '../views/roadTypeUtils';
-import { MapData, WeatherData, SummaryData } from "../types/Home";
+import { MapData, WeatherData, SummaryData, TimeData } from "../types/Home";
 import {
   WeatherData as WeatherData2,
   Alert,
@@ -18,18 +18,21 @@ import {
   RouteLocation,
   DepartureChoice 
 } from '../types/AnalyticsAndTrends'
-import { RouteSummaryData, SearchData } from "../types/Location";
+import { RouteSummaryData, RouteTimelineData, SearchData } from "../types/Location";
 
 interface UiState {
   homeView: {
     hour: number,
     location: { lat: number; lng: number },
     mapData: MapData[],
-    mapError: string,
+    mapError: string | null,
     weatherData: WeatherData[],
-    weatherError: string,
+    weatherError: string | null,
     summaryData: SummaryData,
-    summaryError: string
+    summaryError: string | null,
+    timeData: TimeData[],
+    timeError: string | null,
+
   },
   analyticsView: {
     routeLocations: RouteLocation[],
@@ -48,9 +51,11 @@ interface UiState {
     city: string,
     road: string,
     searchData: SearchData,
-    searchError: string,
+    searchError: string | null,
     roadData: RouteSummaryData,
-    roadError: string
+    roadError: string | null,
+    timeData: RouteTimelineData[],
+    timeError: string | null
   },
   trafficView: {
     searchLocation: string,
@@ -59,7 +64,7 @@ interface UiState {
     conditions: 'Icy' | 'Clear' | 'Wet' | 'Snowy',
     weatherData: WeatherData2[],
     alerts: Alert[],
-    error: string,
+    error: string | null,
     currentTempC: number | null,
     cameraStations: CameraStation[],
     cameraPresets: CameraPreset[],
@@ -82,24 +87,28 @@ interface UiState {
 const initialState: UiState = {
   homeView: {
     hour: 12,
-    location: null,
+    location: { lat: 60.192059, lng: 24.945831 },
     mapData: null,
     mapError: null,
     weatherData: null,
     weatherError: null,
     summaryData: null,
-    summaryError: null
+    summaryError: null,
+    timeData: null,
+    timeError: null
   },
   locationView: {
     timeWindow: [0, 6],
-    openSummary: false,
-    openAlerts: false,
+    openSummary: true,
+    openAlerts: true,
     city: '',
     road: '',
     searchData: null,
     searchError: null,
     roadData: null,
-    roadError: null
+    roadError: null,
+    timeData: null,
+    timeError: null
   },
   analyticsView: {
     routeLocations: [],

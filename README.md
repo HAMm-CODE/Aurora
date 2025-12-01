@@ -62,6 +62,19 @@ https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road
 
 ## ⚙️ Installation & Setup
 
+### Using Docker (Recommended)
+cd <AURORA-folder>
+
+Build image with docker using dockerfile: \
+`docker compose up --build`
+
+`ui can now be accessed at http://localhost:3000`
+
+To stop\
+`docker compose down`
+
+
+
 ### Prerequisites
 - Node.js (v18+)
 - Java (JDK 17+)

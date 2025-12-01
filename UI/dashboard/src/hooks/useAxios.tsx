@@ -18,7 +18,6 @@ export default function useAxios<T = any>({
   url,
   method = 'get',
   body,
-  dependencies = [],
   immediate = true,
 }: UseAxiosProps) {
   const [data, setData] = useState<T | null>(null)
@@ -26,7 +25,6 @@ export default function useAxios<T = any>({
   const [error, setError] = useState<string | null>(null)
 
   const fetchData = useCallback(async () => {
-    console.log("fetching data")
     setLoading(true)
     setError(null)
     try {
@@ -44,8 +42,10 @@ export default function useAxios<T = any>({
   }, [url, method, body])
 
   useEffect(() => {
-    if (immediate) fetchData()
-  }, dependencies)
+    if (immediate) {
+      fetchData()
+    }
+  },[])
 
   return { data, loading, error, refetch: fetchData }
 }
