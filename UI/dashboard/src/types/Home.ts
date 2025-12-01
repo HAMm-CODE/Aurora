@@ -23,4 +23,10 @@ interface SummaryData {
   ]
 }
 
-export type { MapData, WeatherData, SummaryData }
+interface TimeData {
+  timestamp: string,
+  value: number,
+  dataType: string
+}
+
+export type { MapData, WeatherData, SummaryData, TimeData }
