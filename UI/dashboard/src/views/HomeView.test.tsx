@@ -2,22 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { test, describe, expect, vi } from 'vitest';
 
-import { configureStore } from "@reduxjs/toolkit";
-import uiReducer from "../redux/uireducer";
-import type { RootState } from "../redux/store";
-
-export function createTestStore(preloadedState?: Partial<RootState>) {
-  return configureStore({
-    reducer: {
-      ui: uiReducer,
-    },
-    preloadedState,
-    middleware: (getDefault) =>
-      getDefault({
-        serializableCheck: false,
-      }),
-  });
-}
+import { createTestStore } from '../utils/testRedux';
 
 vi.mock("../hooks/useAxios", () => ({
   default: vi.fn(() => ({

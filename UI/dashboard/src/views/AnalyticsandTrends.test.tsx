@@ -3,6 +3,11 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 
+
+import { Provider } from "react-redux";
+import { initStore } from '../utils/testRedux';
+
+
 vi.mock('./SettingsContext', () => ({
   useSettings: () => ({
     theme: 'dark',
@@ -85,7 +90,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('AnalyticsandTrends', () => {
   it('renders analytics and route selection sections without crashing', () => {
-    render(<AnalyticsandTrends />);
+    render(<Provider store={initStore}><AnalyticsandTrends /></Provider>);
 
     expect(
       screen.getByText(/Analytics & Route Prediction/i)

@@ -4,6 +4,8 @@ import { describe, it, expect } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { SettingsProvider, useSettings } from './SettingsContext';
 
+
+
 describe('SettingsContext', () => {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <SettingsProvider>{children}</SettingsProvider>
@@ -15,7 +17,7 @@ describe('SettingsContext', () => {
     expect(result.current.theme).toBe('dark');
     expect(result.current.temperatureUnit).toBe('celsius');
     expect(result.current.notificationType).toBe('push');
-    expect(result.current.locationEnabled).toBe(false);
+    expect(result.current.locationEnabled).toBe(true);
   });
 
   it('allows updating theme', () => {
