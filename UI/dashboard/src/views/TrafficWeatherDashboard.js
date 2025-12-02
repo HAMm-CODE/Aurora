@@ -307,7 +307,7 @@ const TrafficWeatherDashboard = () => {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        recipient: 'navinduamerasinghe@gmail.com',
+                        recipient: 'an.cao@tuni.fi',
                         subject: 'Smart Road Weather Dashboard notification',
                         body: message,
                     }),
