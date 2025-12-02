@@ -4,6 +4,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TrafficWeatherDashboard from './TrafficWeatherDashboard';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Provider } from "react-redux";
+import { initStore } from '../utils/testRedux';
 
 vi.mock('./SettingsContext', () => ({
   useSettings: () => ({
@@ -137,7 +139,7 @@ afterEach(() => {
 
 describe('TrafficWeatherDashboard', () => {
   it('renders the main sections without crashing', async () => {
-    render(<TrafficWeatherDashboard />);
+    render(<Provider store={initStore}><TrafficWeatherDashboard /></Provider>);
 
     expect(
       screen.getByText(/Smart Road Weather & Traffic Pred Dashboard/i),
