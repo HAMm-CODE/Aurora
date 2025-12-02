@@ -57,44 +57,45 @@ https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road
 - **APIs Used:**
   - Digitraffic (road, traffic, cameras, maintenance)
   - FMI (weather forecasts, observations, warnings)
+  - Open Matoe api(for predictions in graphs)
 
 ---
 
 ## ⚙️ Installation & Setup
 
-### Using Docker (Recommended)
-cd <AURORA-folder>
-
-Build image with docker using dockerfile: \
-`docker compose up --build`
-
-`ui can now be accessed at http://localhost:3000`
-
-To stop\
-`docker compose down`
-
-
+### Using Docker, Single Image (Recommended)
+Using docker to run both frontend and backend as one image in a single container.
 
 ### Prerequisites
-- Node.js (v18+)
-- Java (JDK 17+)
-- Docker
+- Java 17.0.16 (Eclipse Temurin distribution recommended)
+- Node 22.12.0 or higher
+- Docker 28.5.1 or higher
+- npm 10.9.0 or higher
+- Maven 3.8 or higher
+- Spring Boot 3.5.7
+- Internet access required for API calls to Digitraffic and FMI services.
 
 ### Steps
 
-1. **Clone the repository**
-   ```bash
-   git clone git@course-gitlab.tuni.fi:compse110-fall2025/aurora.git
-   ```
+ - Clone the repository: \
+`git clone git@course-gitlab.tuni.fi:compse110-fall2025/aurora.git`
 
-2. **Start backend and frontend**
+ - `cd aurora`
+
+ - Build image with docker using dockerfile: \
+`docker compose up --build`
+
+ - UI can now be accessed at: \
+`http://localhost:3000`
+
+ - To stop\
+`docker compose down`
+
+### Running Frontend and Backend Individually (Not Recommended)
+**Start backend and frontend**
    - Full backend startup guide in ./smart-road-weather-dashboard/README.md
    - Full frontend startup guide in ./UI/README.md
 
-3. **Access the application**
-   ```
-   http://localhost:4000
-   ```
 
 ---
 
