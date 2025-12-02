@@ -293,8 +293,8 @@ const HomeView: React.FC = () => {
                     Road Closures
                   </h3>
                   <ul className={`flex flex-col gap-2 ${themeClass[theme].text}`}>
-                    <li>{`temperature: ${formatTemp(summaryData.temperature)}`}</li>
-                    <li>{`road friction: ${summaryData.temperature}`}</li>
+                    <li>{`Temperature: ${formatTemp(summaryData.temperature)}`}</li>
+                    <li>{`Road friction: ${summaryData.temperature}`}</li>
                     <li>{`Congestion level: ${summaryData.temperature}`}</li>
                   </ul>
                 </div>
