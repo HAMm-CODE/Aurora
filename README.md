@@ -57,6 +57,7 @@ https://course-gitlab.tuni.fi/compse110-fall2025/aurora/-/blob/main/Smart%20Road
 - **APIs Used:**
   - Digitraffic (road, traffic, cameras, maintenance)
   - FMI (weather forecasts, observations, warnings)
+  - Open Matoe api(for predictions in graphs)
 
 ---
 
