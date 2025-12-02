@@ -30,6 +30,12 @@ vi.mock('./SettingsContext', () => ({
         locationEnabled: true,
     }),
 }));
+vi.mock("react-leaflet", () => ({
+    MapContainer: ({ children, ...props }) => (_jsx("div", { "data-testid": "map-container", ...props, children: children })),
+    TileLayer: (props) => _jsx("div", { "data-testid": "tile-layer", ...props }),
+    Marker: ({ children }) => _jsx("div", { "data-testid": "marker", children: children }),
+    Popup: ({ children }) => _jsx("div", { "data-testid": "popup", children: children }),
+}));
 const store = createTestStore({
     ui: {
         homeView: {
@@ -187,5 +193,55 @@ describe("HomeView tests", () => {
         expect(await screen.findByText("12°C")).toBeInTheDocument();
         expect(screen.getByText("10 m/s")).toBeInTheDocument();
         expect(screen.getByText("0 mm")).toBeInTheDocument();
+    });
+    test("renders map with markers and popup content", async () => {
+        vi.mocked(useAxios)
+            .mockReturnValueOnce({
+            data: [{ region: "Helsinki", temperature: 5, windSpeed: 3, precipitation: 1 }],
+            loading: false,
+            error: null,
+            refetch: vi.fn(),
+        })
+            .mockReturnValueOnce({
+            data: { alerts: ["Accident"], temperature: 3 },
+            loading: false,
+            error: null,
+            refetch: vi.fn(),
+        })
+            .mockReturnValueOnce({
+            data: [
+                {
+                    id: 1,
+                    name: "Road 4",
+                    latitude: 60.17,
+                    longitude: 24.94,
+                    roadCondition: "Icy",
+                }
+            ],
+            loading: false,
+            error: null,
+            refetch: vi.fn(),
+        })
+            .mockReturnValueOnce({
+            data: [
+                {
+                    dataType: "temperature",
+                    timestamp: new Date().toISOString(),
+                    value: 5
+                },
+            ],
+            loading: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        render(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        expect(screen.getByTestId("map-container")).toBeInTheDocument();
+        expect(screen.getByTestId("tile-layer")).toHaveAttribute("url", "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png");
+        expect(screen.getAllByTestId("marker")).toHaveLength(1);
+        expect(screen.getByTestId("popup")).toHaveTextContent("Road 4");
+        expect(screen.getByTestId("popup")).toHaveTextContent("RoadCondition: Icy");
+        expect(screen.getByTestId("popup")).toHaveTextContent("Temperature: 5°C");
+        expect(screen.getByTestId("popup")).toHaveTextContent("WindSpeed: 3 m/s");
+        expect(screen.getByTestId("popup")).toHaveTextContent("Precipitation: 1 mm");
     });
 });
