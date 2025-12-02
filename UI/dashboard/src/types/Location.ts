@@ -29,10 +29,10 @@ interface RouteTimelineData {
 
   interface RouteSummaryData {
     routeName: string,
-    conditions: [Condition];
-    weatherForecasts: [WeatherForecast];
-    trafficFlows: [TrafficFlow];
-    hazards: [string];
+    conditions: Condition[];
+    weatherForecasts: WeatherForecast[];
+    trafficFlows: TrafficFlow[];
+    hazards: string[];
   }
 
   interface SearchData {

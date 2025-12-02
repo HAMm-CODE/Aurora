@@ -14,8 +14,7 @@ import {
   TrafficPoint,
   ForecastHour,
   RouteLocation,
-  DepartureChoice,
-  KitkaSensorResponse
+  DepartureChoice
 } from '../types/AnalyticsAndTrends'
 import { useAnalyticsState } from '../redux/storeHooks';
 
@@ -40,102 +39,17 @@ export const estimateTrafficImpact = (tempC: number, precipMm: number): number =
   return Math.max(4.0, Math.min(5.5, base));
 };
 
-/**
- * Transforms KITKA sensor data from backend API format to chart-ready format.
- * Converts ISO8601 timestamps to time labels and extracts friction values.
- * 
- * @param kitkaResponse - The response from /api/analytics/stations/{stationId}/kitka
- * @param sensorIndex - Optional: which sensor to use if multiple exist (default: 0)
- * @returns Array of FrictionPoint objects ready for Recharts plotting
- */
-const transformKitkaDataToChartFormat = (
-  kitkaResponse: KitkaSensorResponse,
-  sensorIndex: number = 0
-): FrictionPoint[] => {
-  if (!kitkaResponse?.kitkaSensors || kitkaResponse.kitkaSensors.length === 0) {
-    return [];
-  }
-
-  const sensor = kitkaResponse.kitkaSensors[sensorIndex];
-  if (!sensor?.history || sensor.history.length === 0) {
-    return [];
-  }
-
-  return sensor.history.map((entry) => {
-    // Convert ISO8601 timestamp to time label (HH:MM format)
-    const date = new Date(entry.time);
-    const timeLabel = date.toLocaleTimeString('en-GB', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-
-    return {
-      timeLabel,
-      friction: entry.value, // Real friction value from KITKA sensor
-    };
-  });
-};
-
-/**
- * Fetches KITKA sensor data for a specific station from the backend API.
- * 
- * @param stationId - The station ID to fetch KITKA data for
- * @returns Promise with KitkaSensorResponse or null if error
- */
-const fetchKitkaSensorData = async (
-  stationId: string
-): Promise<KitkaSensorResponse | null> => {
-  try {
-    const response = await fetch(`http://localhost:8080/api/analytics/stations/${stationId}/kitka`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch KITKA data: ${response.statusText}`);
-    }
-    const data: KitkaSensorResponse = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Error fetching KITKA sensor data:', error);
-    return null;
-  }
-};
-
-
 const fetchForecastSeries = async (lat: number, lon: number): Promise<ForecastHour[]> => {
   const res = await fetch(
-    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&hourly=temperature_2m,precipitation&timezone=auto&forecast_days=1`
+    `http://localhost:8080/api/analytics/forecast?lat=${lat}&lon=${lon}`
   );
 
   if (!res.ok) {
     throw new Error('Failed to fetch forecast');
   }
 
-  const data = await res.json();
-
-  const times: string[] = data.hourly.time;
-  const temps: number[] = data.hourly.temperature_2m;
-  const precs: number[] = data.hourly.precipitation;
-
-
-  const now = new Date();
-  const nowHourIsoPrefix = now.toISOString().slice(0, 13);
-  let startIndex = times.findIndex((t) => t.startsWith(nowHourIsoPrefix));
-  if (startIndex === -1) startIndex = 0;
-
-  const result: ForecastHour[] = [];
-  const maxPoints = 7;
-
-  for (let i = 0; i < maxPoints; i++) {
-    const idx = startIndex + i;
-    if (idx >= times.length) break;
-
-    result.push({
-      time: times[idx],
-      tempC: temps[idx],
-      precipMm: precs[idx],
-    });
-  }
-
-  return result;
+  const data: ForecastHour[] = await res.json();
+  return data;
 };
 
 const AnalyticsandTrends: React.FC = () => {
@@ -163,15 +77,10 @@ const AnalyticsandTrends: React.FC = () => {
         setLocationsLoading(true);
         setLocationsError(null);
 
-        const res = await fetch('https://tie.digitraffic.fi/api/weather/v1/stations', {
-          headers: {
-            'Digitraffic-User': 'SmartRoadDashboard/1.0',
-            'Accept-Encoding': 'gzip',
-          },
-        });
+        const res = await fetch('http://localhost:8080/api/analytics/stations');
 
         if (!res.ok) {
-          throw new Error('Failed to fetch Digitraffic stations');
+          throw new Error('Failed to fetch weather stations');
         }
 
         const data = await res.json();

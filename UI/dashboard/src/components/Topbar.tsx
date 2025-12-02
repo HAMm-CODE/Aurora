@@ -1,8 +1,9 @@
 //Topbar.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import SettingsIcon from "@mui/icons-material/Settings";
 import CloseIcon from "@mui/icons-material/Close";
 import { useSettings } from "../views/SettingsContext";
+import { useHomeState } from '../redux/storeHooks';
 
 const RadioButton = ({
   checked,
@@ -65,7 +66,27 @@ const Topbar: React.FC = () => {
   } = useSettings();
 
   const [open, setOpen] = useState(false);
+  const [location, setLocation] = useHomeState('location')
 
+  useEffect(() => {
+      if (!locationEnabled) {
+        setLocation({ lat: 60.192059, lng: 24.945831 })
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setLocation({
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+          });
+        },
+        (err) => {
+          setLocation({ lat: 60.192059, lng: 24.945831 })
+        }
+      );
+    }, [locationEnabled]);
+
+  
   return (
     <>
       <header className="h-[64px] bg-white border-b border-slate-200 shadow-sm flex items-center justify-between px-6">
@@ -88,7 +109,7 @@ const Topbar: React.FC = () => {
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm"
+          className="fixed inset-0 z-9999 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm"
           onClick={() => setOpen(false)}
         >
           <div
