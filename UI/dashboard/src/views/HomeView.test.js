@@ -1,9 +1,20 @@
 import { jsx as _jsx } from "react/jsx-runtime";
-import { test, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
-import "@testing-library/jest-dom";
-import HomeView from "./HomeView";
-import useAxios from "../hooks/useAxios";
+import { render, screen, fireEvent } from '@testing-library/react';
+import '@testing-library/jest-dom';
+import { test, describe, expect, vi } from 'vitest';
+import { configureStore } from "@reduxjs/toolkit";
+import uiReducer from "../redux/uireducer";
+export function createTestStore(preloadedState) {
+    return configureStore({
+        reducer: {
+            ui: uiReducer,
+        },
+        preloadedState,
+        middleware: (getDefault) => getDefault({
+            serializableCheck: false,
+        }),
+    });
+}
 vi.mock("../hooks/useAxios", () => ({
     default: vi.fn(() => ({
         data: null,
@@ -12,76 +23,169 @@ vi.mock("../hooks/useAxios", () => ({
         refetch: vi.fn(),
     }))
 }));
-vi.mock("../components/SettingsContext", () => ({
+vi.mock('./SettingsContext', () => ({
     useSettings: () => ({
-        theme: "light",
-        temperatureUnit: "celsius",
+        theme: 'dark',
+        temperatureUnit: 'celsius',
         locationEnabled: true,
-    })
+    }),
 }));
-vi.mock("../redux/storeHooks", () => {
-    const setFn = vi.fn();
-    return {
-        useHomeState: (key) => {
-            const defaults = {
-                hour: [12, setFn],
-                location: [[60, 25], setFn],
-                mapData: [[], setFn],
-                mapError: [null, setFn],
-                weatherData: [
-                    [
-                        { region: "Helsinki", temperature: 5, windSpeed: 3, precipitation: 1 }
-                    ],
-                    setFn
-                ],
-                weatherError: [null, setFn],
-                summaryData: [
-                    { alerts: ["Accident on E12"], temperature: 3 },
-                    setFn
-                ],
-                summaryError: [null, setFn],
-                timeData: [
-                    [
-                        { dataType: "temperature", timestamp: new Date().toISOString(), value: 6 },
-                        { dataType: "wind_speed", timestamp: new Date().toISOString(), value: 4 },
-                        { dataType: "precipitation", timestamp: new Date().toISOString(), value: 1 }
-                    ],
-                    setFn
-                ],
-                timeError: [null, setFn],
-            };
-            return defaults[key];
+const store = createTestStore({
+    ui: {
+        homeView: {
+            hour: 12,
+            location: { lat: 60, lng: 25 },
+            timeData: [
+                {
+                    dataType: "temperature",
+                    timestamp: new Date().toISOString(),
+                    value: 6
+                },
+                {
+                    dataType: "wind_speed",
+                    timestamp: new Date().toISOString(),
+                    value: 4
+                },
+                {
+                    dataType: "precipitation",
+                    timestamp: new Date().toISOString(),
+                    value: 1
+                }
+            ],
+            mapData: [],
+            mapError: null,
+            weatherData: [],
+            weatherError: null,
+            summaryData: {
+                temperature: 5,
+                roadSurfaceFriction: 0.7,
+                trafficCongestionLevel: "0.3",
+                alerts: ["Accident on E12"],
+            },
+            summaryError: null,
+            timeError: null
+        },
+        locationView: {
+            timeWindow: [0, 6],
+            openSummary: true,
+            openAlerts: true,
+            city: '',
+            road: '',
+            searchData: null,
+            searchError: null,
+            roadData: null,
+            roadError: null,
+            timeData: null,
+            timeError: null
+        },
+        analyticsView: {
+            routeLocations: [],
+            fromLocationId: '',
+            toLocationId: '',
+            locationsError: null,
+            frictionData: [],
+            trafficData: [],
+            chartsError: null,
+            departureChoice: 'now'
+        },
+        trafficView: {
+            searchLocation: '',
+            selectedCamera: '',
+            roadType: 'Highways',
+            conditions: 'Icy',
+            weatherData: [],
+            alerts: [],
+            error: '',
+            currentTempC: null,
+            cameraStations: [],
+            cameraPresets: [],
+            currentCameraImage: '',
+            lastImageUpdate: null,
+            selectedCameraLocation: null,
+            nearestWeatherStation: null,
+            selectedRegion: null,
+            fmiPointData: null,
+            selectedAlertType: 'all',
+            toast: null,
+            lastDetectedCondition: null,
+            cameraSort: 'name',
         }
-    };
+    }
 });
-test("renders current temperature, wind and precipitation", () => {
-    render(_jsx(HomeView, {}));
-    expect(screen.getByText("Temperature")).toBeInTheDocument();
-    expect(screen.getByText("6°C")).toBeInTheDocument();
-    expect(screen.getByText("Wind")).toBeInTheDocument();
-    expect(screen.getByText("4 m/s")).toBeInTheDocument();
-    expect(screen.getByText("Precipitation")).toBeInTheDocument();
-    expect(screen.getByText("1 mm")).toBeInTheDocument();
-});
-test("shows road alerts list", () => {
-    render(_jsx(HomeView, {}));
-    expect(screen.getByText("Accidents")).toBeInTheDocument();
-    expect(screen.getByText("Accident on E12")).toBeInTheDocument();
-});
-test("slider updates hour state when moved", () => {
-    const { container } = render(_jsx(HomeView, {}));
-    const slider = container.querySelector('[role="slider"]');
-    expect(slider).toBeInTheDocument();
-    fireEvent.change(slider, { target: { value: 15 } });
-    expect(slider).toHaveAttribute("aria-valuenow", "15");
-});
-test("shows loading spinner when weather is loading", () => {
-    vi.mocked(useAxios).mockReturnValueOnce({
-        data: null,
-        loading: true,
-        error: null,
-        refetch: vi.fn(),
+import HomeView from './HomeView';
+import useAxios from '../hooks/useAxios';
+import { Provider } from "react-redux";
+describe("HomeView tests", () => {
+    test("renders current temperature, wind and precipitation", () => {
+        render(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        expect(screen.getByText("Temperature")).toBeInTheDocument();
+        expect(screen.getByText("6°C")).toBeInTheDocument();
+        expect(screen.getByText("Wind")).toBeInTheDocument();
+        expect(screen.getByText("4 m/s")).toBeInTheDocument();
+        expect(screen.getByText("Precipitation")).toBeInTheDocument();
+        expect(screen.getByText("1 mm")).toBeInTheDocument();
     });
-    render(_jsx(HomeView, {}));
-    expect(screen.getAllByRole("progressbar").length).toBeGreaterThan(0);
+    test("shows road alerts list", () => {
+        render(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        expect(screen.getByText("Accidents")).toBeInTheDocument();
+        expect(screen.getByText("Accident on E12")).toBeInTheDocument();
+    });
+    test("slider updates hour state when moved", () => {
+        render(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        const slider = screen.getByRole("slider");
+        expect(slider).toHaveAttribute("aria-valuenow", "12");
+        fireEvent.keyDown(slider, { key: "ArrowRight" });
+        expect(slider).toHaveAttribute("aria-valuenow", "13");
+    });
+    test("shows loading spinner when weather is loading", () => {
+        vi.mocked(useAxios).mockReturnValueOnce({
+            data: null,
+            loading: true,
+            error: null,
+            refetch: vi.fn(),
+        });
+        render(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        expect(screen.getAllByRole("progressbar").length).toBeGreaterThan(0);
+    });
+    test("update data based on fetch result", async () => {
+        vi.mocked(useAxios)
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }) // weather
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }) // summary
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }) // map
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }); // time
+        const { rerender } = render(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        expect(screen.getByText("6°C")).toBeInTheDocument();
+        expect(screen.getByText("4 m/s")).toBeInTheDocument();
+        expect(screen.getByText("1 mm")).toBeInTheDocument();
+        vi.mocked(useAxios)
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }) // weather
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }) // summary
+            .mockReturnValueOnce({ data: null, loading: false, error: null, refetch: vi.fn() }) // map
+            .mockReturnValueOnce({
+            data: [
+                {
+                    dataType: "temperature",
+                    timestamp: new Date().toISOString(),
+                    value: 12,
+                },
+                {
+                    dataType: "wind_speed",
+                    timestamp: new Date().toISOString(),
+                    value: 10,
+                },
+                {
+                    dataType: "precipitation",
+                    timestamp: new Date().toISOString(),
+                    value: 0,
+                },
+            ],
+            loading: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+        rerender(_jsx(Provider, { store: store, children: _jsx(HomeView, {}) }));
+        expect(await screen.findByText("12°C")).toBeInTheDocument();
+        expect(screen.getByText("10 m/s")).toBeInTheDocument();
+        expect(screen.getByText("0 mm")).toBeInTheDocument();
+    });
 });
