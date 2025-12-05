@@ -10,6 +10,23 @@ import { useSettings } from './SettingsContext';
 import { MapData, WeatherData, SummaryData, TimeData } from '../types/Home'
 import { useHomeState } from '../redux/storeHooks';
 import Slider from "@mui/material/Slider";
+import L from "leaflet";
+import ReactDOMServer from "react-dom/server";
+import LocationPinIcon from '@mui/icons-material/LocationPin';
+
+const muiMarker = L.divIcon({
+  html: ReactDOMServer.renderToString(
+    <LocationPinIcon
+      style={{
+        color: "#d32f2f",
+        fontSize: "40px",
+      }}
+    />
+  ),
+  className: "",
+  iconSize: [40, 40],
+  iconAnchor: [20, 40], 
+});
 
 const marks = [...Array(25).keys()].map((i) => ({
   value: i,
@@ -262,7 +279,7 @@ const HomeView: React.FC = () => {
                 />
 
                 {mapData && mapData.map((p) => (
-                  <Marker key={p.id} position={[p.latitude, p.longitude]}>
+                  <Marker key={p.id} position={[p.latitude, p.longitude]} icon={muiMarker}>
                     <Popup>
                       {getPointData(p, weatherData)}
                     </Popup>
