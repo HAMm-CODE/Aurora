@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
+    "test:clean": "vitest run --reporter=dot",
     "test:watch": "vitest --watch",
     "test:run": "vitest run"
   },
